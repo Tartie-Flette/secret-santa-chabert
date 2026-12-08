@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secret Santa — Les Bédoules</title>
+  <meta name="description" content="Secret Santa des Bédoules : découvre en un clic les envies, anecdotes et tailles de la personne que tu as tirée au sort !" />
+
+  <!-- Aperçu enrichi pour WhatsApp / Messenger -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="🎄 Secret Santa — Les Bédoules" />
+  <meta property="og:description" content="Découvre les envies et anecdotes de la personne que tu as tirée au sort, et mets à jour ta propre liste !" />
+
+  <!-- Favicon cadeau -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E" />
+
+  <!-- Polices Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Flocons de neige en arrière-plan -->
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <!-- Bandeau d'alerte critique permanent -->
+  <div class="alert-banner" role="alert">
+    <strong>⚠️ NE PAS METTRE LE NOM DE LA PERSONNE QUI FAIT LE CADEAU</strong>
+  </div>
+
+  <div class="page-wrapper">
+    <header id="hero" class="hero" aria-label="Accueil Secret Santa">
+      <div id="hero-slides" class="hero-slides" aria-hidden="true"></div>
+      <div class="hero-overlay" aria-hidden="true"></div>
+
+      <div class="hero-content">
+        <div class="header-ornament" aria-hidden="true">✨ ❄️ ✨</div>
+        <h1 class="site-title">🎄 Secret Santa</h1>
+        <p class="site-subtitle">Les Bédoules</p>
+        <p class="site-intro">
+          Clique sur la personne que tu as tirée au sort pour découvrir ses envies, ses tailles et ses petites anecdotes.
+        </p>
+
+        <div class="header-actions">
+          <a id="form-btn" class="btn-gold" href="#" target="_blank" rel="noopener noreferrer">
+            ✏️ Modifier ma liste d'envies / mon profil
+          </a>
+        </div>
+        <p id="data-status" class="data-status" aria-live="polite">Chargement des profils…</p>
+      </div>
+
+      <button type="button" id="hero-prev" class="hero-arrow hero-arrow--prev" aria-label="Photo précédente">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" id="hero-next" class="hero-arrow hero-arrow--next" aria-label="Photo suivante">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div id="hero-dots" class="hero-dots" role="group" aria-label="Choisir une photo"></div>
+      <a href="#contenu" class="hero-scroll" aria-label="Descendre vers les cartes">↓</a>
+    </header>
+
+    <main id="contenu">
+      <section class="story-card" aria-labelledby="story-title">
+        <h2 id="story-title" class="story-title">📜 Bédoule ou bédole ?</h2>
+        <p>On confond souvent <em>bédoule</em> et <em>bédole</em> parce qu'ils se ressemblent énormément à l'oral comme à l'écrit (il n'y a qu'un « u » d'écart !), mais ils n'ont pourtant rien à voir. D'un côté, <strong>La Bédoule</strong>, c'est juste un coin en Provence (dans la commune de Roquefort-la-Bédoule), alors que <strong>bédole</strong> est une vieille insulte rigolote.</p>
+        <p>Pour faire simple, traiter quelqu'un de bédole, c'est dire que c'est un idiot, un niais ou un gros ramolli. C'est un mot d'époque (qu'on utilisait beaucoup au XIXe siècle) pour se moquer gentiment ou méchamment de quelqu'un qui n'est pas très futé ou qui se fait vieux, un peu comme quand on dit « vieille baderne » ou « gros benêt » aujourd'hui !</p>
+      </section>
+
+      <section id="cards" class="cards-grid" aria-label="Membres des Bédoules"></section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Fait avec ❤️ pour Les Bédoules</p>
+    </footer>
+  </div>
+
+  <!-- Modale de détail d'un participant -->
+  <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-name">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-panel" role="document">
+      <button type="button" id="modal-close" class="modal-close" aria-label="Fermer la fenêtre">×</button>
+
+      <div class="modal-header">
+        <img id="modal-photo" class="avatar avatar-lg" src="" alt="" />
+        <h2 id="modal-name" class="modal-name"></h2>
+        <span id="modal-badge" class="badge"></span>
+      </div>
+
+      <div class="modal-alert" role="alert">
+        <strong>⚠️ NE PAS METTRE LE NOM DE LA PERSONNE QUI FAIT LE CADEAU</strong>
+      </div>
+
+      <div class="modal-body">
+        <section id="modal-anecdote-section" class="modal-section">
+          <h3>✨ Petite anecdote</h3>
+          <p id="modal-anecdote"></p>
+        </section>
+
+        <section id="modal-wishlist-section" class="modal-section">
+          <h3>🎁 Liste d'envies</h3>
+          <ul id="modal-wishlist" class="wishlist"></ul>
+        </section>
+
+        <section id="modal-sizes-section" class="modal-section">
+          <h3>📏 Tailles &amp; pointure</h3>
+          <p id="modal-sizes"></p>
+        </section>
+
+        <section id="modal-allergies-section" class="modal-section">
+          <h3>🚫 Allergies / à éviter</h3>
+          <p id="modal-allergies"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
