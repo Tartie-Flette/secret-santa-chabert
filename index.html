@@ -31,25 +31,25 @@
   </div>
 
   <div class="page-wrapper">
-    <header id="hero" class="hero" aria-label="Accueil Secret Santa">
+    <header class="site-header" aria-label="Accueil Secret Santa">
+      <div class="header-ornament" aria-hidden="true">✨ ❄️ ✨</div>
+      <h1 class="site-title">🎄 Secret Santa</h1>
+      <p class="site-subtitle">Les Bédoules</p>
+      <p class="site-intro">
+        Clique sur la personne que tu as tirée au sort pour découvrir ses envies, ses tailles et ses petites anecdotes.
+      </p>
+
+      <div class="header-actions">
+        <a id="form-btn" class="btn-gold" href="#" target="_blank" rel="noopener noreferrer">
+          ✏️ Modifier ma liste d'envies / mon profil
+        </a>
+      </div>
+      <p id="data-status" class="data-status" aria-live="polite">Chargement des profils…</p>
+    </header>
+
+    <section id="hero" class="carousel-showcase" aria-label="Album photos des Bédoules">
       <div id="hero-slides" class="hero-slides" aria-hidden="true"></div>
       <div class="hero-overlay" aria-hidden="true"></div>
-
-      <div class="hero-content">
-        <div class="header-ornament" aria-hidden="true">✨ ❄️ ✨</div>
-        <h1 class="site-title">🎄 Secret Santa</h1>
-        <p class="site-subtitle">Les Bédoules</p>
-        <p class="site-intro">
-          Clique sur la personne que tu as tirée au sort pour découvrir ses envies, ses tailles et ses petites anecdotes.
-        </p>
-
-        <div class="header-actions">
-          <a id="form-btn" class="btn-gold" href="#" target="_blank" rel="noopener noreferrer">
-            ✏️ Modifier ma liste d'envies / mon profil
-          </a>
-        </div>
-        <p id="data-status" class="data-status" aria-live="polite">Chargement des profils…</p>
-      </div>
 
       <button type="button" id="hero-prev" class="hero-arrow hero-arrow--prev" aria-label="Photo précédente">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -58,8 +58,7 @@
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <div id="hero-dots" class="hero-dots" role="group" aria-label="Choisir une photo"></div>
-      <a href="#contenu" class="hero-scroll" aria-label="Descendre vers les cartes">↓</a>
-    </header>
+    </section>
 
     <main id="contenu">
       <section class="story-card" aria-labelledby="story-title">
