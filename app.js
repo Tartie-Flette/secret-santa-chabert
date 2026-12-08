@@ -3,11 +3,15 @@
    Modifiez uniquement ces variables pour brancher votre Google Form et Sheet.
    ========================================================================== */
 
-// 1. Lien "Publier sur le web" au format CSV de votre Google Sheet (voir README.md)
+// 1. Lien CSV de votre Google Sheet (URL gviz générée par le script ou URL « Publier sur le web » CSV)
 const GOOGLE_SHEET_CSV_URL = "";
 
 // 2. Lien de partage de votre Google Form pour que chacun modifie ses envies
 const GOOGLE_FORM_URL = "";
+
+// Identifiants des questions du Google Form (fournis par le script google-apps-script/creer-formulaire.gs).
+// Permettent d'ouvrir le formulaire déjà pré-rempli avec le prénom et la fiche actuelle.
+const GOOGLE_FORM_ENTRIES = { name: "", anecdote: "", wishlist: "", sizes: "", allergies: "", photo: "" };
 
 // 3. Photos du carrousel plein écran (dossier images/carousel/). Ajoutez/retirez des lignes librement.
 const CAROUSEL_PHOTOS = [
@@ -127,19 +131,41 @@ const MEMBERS = [
    INITIALISATION & ÉTAT
    ========================================================================== */
 
-let currentMembers = MEMBERS.map((m) => ({
-  ...m,
-  wishlist: [...m.wishlist]
-}));
+const SHEET_CACHE_KEY = "secretSanta.sheetCache.v1";
+
+function cloneFallback() {
+  return MEMBERS.map((m) => ({
+    ...m,
+    wishlist: [...m.wishlist],
+    fromSheet: false
+  }));
+}
+
+let currentMembers = cloneFallback();
 let lastFocusedCard = null;
+let openMemberId = null;
+let isFetching = false;
+let lastFetchAt = 0;
+let hasCachedData = false;
 
 document.addEventListener("DOMContentLoaded", () => {
   setupFormButton();
+  setupPickerEvents();
   initSnow();
   initHeroCarousel();
   renderCards(currentMembers);
   setupModalEvents();
   loadSheetData();
+
+  document.addEventListener("visibilitychange", () => {
+    if (
+      !document.hidden &&
+      (GOOGLE_SHEET_CSV_URL || "").trim() &&
+      Date.now() - lastFetchAt > 60000
+    ) {
+      loadSheetData({ silent: true });
+    }
+  });
 });
 
 /* ==========================================================================
@@ -335,7 +361,8 @@ function initHeroCarousel() {
 
   document.addEventListener("keydown", (event) => {
     const modal = document.getElementById("modal");
-    if (modal && !modal.hidden) return;
+    const picker = document.getElementById("picker");
+    if ((modal && !modal.hidden) || (picker && !picker.hidden)) return;
     const tag = document.activeElement && document.activeElement.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
@@ -351,7 +378,7 @@ function initHeroCarousel() {
 }
 
 /* ==========================================================================
-   BOUTON GOOGLE FORM
+   BOUTON GOOGLE FORM & SÉLECTEUR « QUI ES-TU ? »
    ========================================================================== */
 
 function setupFormButton() {
@@ -361,6 +388,10 @@ function setupFormButton() {
   const url = (GOOGLE_FORM_URL || "").trim();
   if (url) {
     btn.href = url;
+    btn.addEventListener("click", (event) => {
+      event.preventDefault();
+      openPicker();
+    });
   } else {
     btn.href = "#";
     btn.addEventListener("click", (event) => {
@@ -368,6 +399,111 @@ function setupFormButton() {
       alert("Le lien du formulaire n'est pas encore configuré.");
     });
   }
+}
+
+function buildFormUrl(member) {
+  const rawUrl = (GOOGLE_FORM_URL || "").trim();
+  const base = rawUrl.split("?")[0];
+  if (!GOOGLE_FORM_ENTRIES || !GOOGLE_FORM_ENTRIES.name || !/\/viewform$/.test(base)) {
+    return rawUrl;
+  }
+
+  const params = new URLSearchParams({ usp: "pp_url" });
+  params.set(GOOGLE_FORM_ENTRIES.name, member.name);
+
+  if (member.fromSheet) {
+    if (GOOGLE_FORM_ENTRIES.anecdote && member.anecdote) {
+      params.set(GOOGLE_FORM_ENTRIES.anecdote, member.anecdote);
+    }
+    if (
+      GOOGLE_FORM_ENTRIES.wishlist &&
+      Array.isArray(member.wishlist) &&
+      member.wishlist.length > 0
+    ) {
+      params.set(GOOGLE_FORM_ENTRIES.wishlist, member.wishlist.join("\n"));
+    }
+    if (GOOGLE_FORM_ENTRIES.sizes && member.sizes) {
+      params.set(GOOGLE_FORM_ENTRIES.sizes, member.sizes);
+    }
+    if (GOOGLE_FORM_ENTRIES.allergies && member.allergies) {
+      params.set(GOOGLE_FORM_ENTRIES.allergies, member.allergies);
+    }
+    if (
+      GOOGLE_FORM_ENTRIES.photo &&
+      member.photo &&
+      !member.photo.startsWith("images/")
+    ) {
+      params.set(GOOGLE_FORM_ENTRIES.photo, member.photo);
+    }
+  }
+
+  return `${base}?${params.toString()}`;
+}
+
+function setupPickerEvents() {
+  const picker = document.getElementById("picker");
+  const closeBtn = document.getElementById("picker-close");
+  if (!picker || !closeBtn) return;
+
+  closeBtn.addEventListener("click", closePicker);
+  picker.addEventListener("click", (event) => {
+    if (event.target.hasAttribute("data-close-picker")) {
+      closePicker();
+    }
+  });
+}
+
+function openPicker() {
+  const picker = document.getElementById("picker");
+  const list = document.getElementById("picker-list");
+  if (!picker || !list) return;
+
+  list.innerHTML = "";
+  currentMembers.forEach((member) => {
+    const link = document.createElement("a");
+    link.className = "picker-item";
+    link.href = buildFormUrl(member);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+
+    const img = document.createElement("img");
+    img.className = "avatar";
+    applyAvatarSource(img, member.photo, member.name);
+
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = member.name;
+
+    link.append(img, nameSpan);
+    link.addEventListener("click", () => {
+      closePicker();
+    });
+    list.appendChild(link);
+  });
+
+  picker.hidden = false;
+  document.body.classList.add("modal-open");
+
+  const firstItem = list.querySelector(".picker-item");
+  if (firstItem) {
+    firstItem.focus();
+  } else {
+    const closeBtn = document.getElementById("picker-close");
+    if (closeBtn) closeBtn.focus();
+  }
+}
+
+function closePicker() {
+  const picker = document.getElementById("picker");
+  if (!picker || picker.hidden) return;
+
+  picker.hidden = true;
+  const modal = document.getElementById("modal");
+  if (!modal || modal.hidden) {
+    document.body.classList.remove("modal-open");
+  }
+
+  const formBtn = document.getElementById("form-btn");
+  if (formBtn) formBtn.focus();
 }
 
 /* ==========================================================================
@@ -473,7 +609,13 @@ function setupModalEvents() {
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !modal.hidden) {
+    if (event.key !== "Escape") return;
+    const picker = document.getElementById("picker");
+    if (picker && !picker.hidden) {
+      closePicker();
+      return;
+    }
+    if (!modal.hidden) {
       closeModal();
     }
   });
@@ -486,12 +628,29 @@ function toggleModalSection(sectionId, hasContent) {
   }
 }
 
-function openModal(member, triggerEl) {
-  const modal = document.getElementById("modal");
-  if (!modal) return;
+function appendLinkifiedText(parent, text) {
+  const parts = String(text || "").split(/(https?:\/\/[^\s]+)/g);
+  parts.forEach((part) => {
+    if (!part) return;
+    if (part.startsWith("http://") || part.startsWith("https://")) {
+      const a = document.createElement("a");
+      a.href = part;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.className = "wish-link";
+      try {
+        a.textContent = new URL(part).hostname.replace(/^www\./, "") + " ↗";
+      } catch (e) {
+        a.textContent = part;
+      }
+      parent.appendChild(a);
+    } else {
+      parent.appendChild(document.createTextNode(part));
+    }
+  });
+}
 
-  lastFocusedCard = triggerEl || document.activeElement;
-
+function fillModal(member) {
   const photoEl = document.getElementById("modal-photo");
   const nameEl = document.getElementById("modal-name");
   const badgeEl = document.getElementById("modal-badge");
@@ -515,7 +674,7 @@ function openModal(member, triggerEl) {
     : [];
   items.forEach((item) => {
     const li = document.createElement("li");
-    li.textContent = item;
+    appendLinkifiedText(li, item);
     wishlistEl.appendChild(li);
   });
   toggleModalSection("modal-wishlist-section", items.length > 0);
@@ -527,6 +686,16 @@ function openModal(member, triggerEl) {
   const allergiesText = (member.allergies || "").trim();
   allergiesEl.textContent = allergiesText;
   toggleModalSection("modal-allergies-section", Boolean(allergiesText));
+}
+
+function openModal(member, triggerEl) {
+  const modal = document.getElementById("modal");
+  if (!modal) return;
+
+  lastFocusedCard = triggerEl || document.activeElement;
+  openMemberId = member.id;
+
+  fillModal(member);
 
   modal.hidden = false;
   document.body.classList.add("modal-open");
@@ -540,7 +709,11 @@ function closeModal() {
   if (!modal || modal.hidden) return;
 
   modal.hidden = true;
-  document.body.classList.remove("modal-open");
+  openMemberId = null;
+  const picker = document.getElementById("picker");
+  if (!picker || picker.hidden) {
+    document.body.classList.remove("modal-open");
+  }
 
   if (lastFocusedCard && typeof lastFocusedCard.focus === "function") {
     lastFocusedCard.focus();
@@ -556,42 +729,112 @@ function setDataStatus(text) {
   if (el) el.textContent = text;
 }
 
-async function loadSheetData() {
+function readSheetCache() {
+  try {
+    const raw = localStorage.getItem(SHEET_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.csv === "string") {
+      return parsed;
+    }
+  } catch (e) {
+    return null;
+  }
+  return null;
+}
+
+function writeSheetCache(csvText) {
+  try {
+    localStorage.setItem(
+      SHEET_CACHE_KEY,
+      JSON.stringify({ csv: csvText, savedAt: Date.now() })
+    );
+  } catch (e) {
+    // Stockage local indisponible (navigation privée ou quota dépassé)
+  }
+}
+
+function applyCsv(csvText) {
+  const rows = parseCsv(csvText);
+  currentMembers = cloneFallback();
+  const updatedCount = rows.length >= 2 ? mergeSheetRows(rows) : 0;
+  renderCards(currentMembers);
+
+  if (openMemberId) {
+    const modal = document.getElementById("modal");
+    if (modal && !modal.hidden) {
+      const fresh = currentMembers.find((m) => m.id === openMemberId);
+      if (fresh) fillModal(fresh);
+    }
+  }
+
+  return updatedCount;
+}
+
+async function loadSheetData({ silent = false } = {}) {
   const csvUrl = (GOOGLE_SHEET_CSV_URL || "").trim();
   if (!csvUrl) {
     setDataStatus("Données d'exemple affichées (Google Sheet non encore connecté)");
     return;
   }
 
-  setDataStatus("Mise à jour des listes depuis Google Sheet…");
+  if (!silent) {
+    const cached = readSheetCache();
+    if (cached) {
+      applyCsv(cached.csv);
+      hasCachedData = true;
+      setDataStatus("Données en cache — mise à jour en cours…");
+    } else {
+      setDataStatus("Mise à jour des listes depuis Google Sheet…");
+    }
+  }
+
+  if (isFetching) return;
+  isFetching = true;
+  lastFetchAt = Date.now();
+
   const cacheBuster = (csvUrl.includes("?") ? "&" : "?") + "t=" + Date.now();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
 
   try {
-    const response = await fetch(csvUrl + cacheBuster, { cache: "no-store" });
+    const response = await fetch(csvUrl + cacheBuster, {
+      cache: "no-store",
+      signal: controller.signal
+    });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
     const csvText = await response.text();
-    const rows = parseCsv(csvText);
-
-    if (rows.length < 2) {
-      setDataStatus("Google Sheet connecté (aucune réponse enregistrée pour l'instant)");
-      return;
+    if (/^\s*</.test(csvText)) {
+      throw new Error("Réponse HTML reçue (vérifiez le partage du Google Sheet)");
     }
 
-    const updatedCount = mergeSheetRows(rows);
-    renderCards(currentMembers);
+    writeSheetCache(csvText);
+    hasCachedData = true;
+    const updatedCount = applyCsv(csvText);
+
+    const heure = new Date()
+      .toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+      .replace(":", "h");
 
     if (updatedCount > 0) {
       setDataStatus(
-        `Mis à jour depuis Google Sheet (${updatedCount} profil${updatedCount > 1 ? "s" : ""} synchronisé${updatedCount > 1 ? "s" : ""})`
+        `Mis à jour depuis Google Sheet à ${heure} (${updatedCount} profil${updatedCount > 1 ? "s" : ""} synchronisé${updatedCount > 1 ? "s" : ""})`
       );
     } else {
-      setDataStatus("Google Sheet connecté (aucune correspondance trouvée — données d'exemple)");
+      setDataStatus("Google Sheet connecté — aucune réponse pour l'instant (données d'exemple)");
     }
   } catch (error) {
     console.warn("Impossible de charger le Google Sheet CSV :", error);
-    setDataStatus("Données d'exemple (Google Sheet indisponible)");
+    if (hasCachedData) {
+      setDataStatus("Google Sheet indisponible — dernières données en cache");
+    } else {
+      setDataStatus("Données d'exemple (Google Sheet indisponible)");
+    }
+  } finally {
+    clearTimeout(timeoutId);
+    isFetching = false;
   }
 }
 
@@ -803,6 +1046,7 @@ function mergeSheetRows(rows) {
     const photo = normalizePhotoUrl(getCell(cols.photo));
     if (photo) member.photo = photo;
 
+    member.fromSheet = true;
     updatedCount++;
   });
 

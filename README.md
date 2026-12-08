@@ -18,40 +18,43 @@ Chaque membre de la famille peut consulter les envies, tailles et anecdotes de l
 
 ---
 
-## 2. Créer le Google Form (pour que chacun modifie son profil)
+## 2. Créer le Google Form + Sheet automatiquement (recommandé, 2 minutes)
 
-Créez un nouveau Google Form et ajoutez exactement ces questions :
+Un script tout prêt est fourni dans [`google-apps-script/creer-formulaire.gs`](google-apps-script/creer-formulaire.gs) pour générer le Google Form idéal, le Google Sheet associé, le partage en lecture seule et les identifiants de pré-remplissage :
 
-1. **`Prénom`** *(Obligatoire)* — Type **Liste déroulante** avec exactement ces 6 choix :
-   - `Gabriel C`
-   - `Gilles`
-   - `Sandy`
-   - `Valérie`
-   - `Gilbert`
-   - `Laurent Castelbou`
-2. **`Anecdote`** — Type **Paragraphe** *(courte description ou anecdote amusante)*
-3. **`Liste d'envies`** — Type **Paragraphe** *(indiquez en description : « Une envie par ligne »)*
-4. **`Tailles`** — Type **Réponse courte** *(ex. `Pull : M · Pointure : 43`)*
-5. **`Allergies / à éviter`** — Type **Réponse courte** *(optionnel)*
-6. **`Photo (lien)`** — Type **Réponse courte** *(optionnel — lien d'image ou lien de partage Google Drive)*
+1. Ouvrez [script.google.com](https://script.google.com) et cliquez sur **Nouveau projet**.
+2. Supprimez le contenu par défaut et collez tout le contenu de `google-apps-script/creer-formulaire.gs`.
+3. Enregistrez (**Ctrl+S**), vérifiez que la fonction **`creerFormulaireSecretSanta`** est sélectionnée en haut, puis cliquez sur **Exécuter**.
+4. Autorisez le script sur votre compte Google *(si un écran « Google n'a pas validé cette application » s'affiche, cliquez sur **Paramètres avancés → Accéder à …** : c'est tout à fait normal car c'est votre propre script privé)*.
+5. Dans le **Journal d'exécution** en bas, copiez le bloc affiché entre les lignes `====` et remplacez les 3 constantes (`GOOGLE_SHEET_CSV_URL`, `GOOGLE_FORM_URL`, `GOOGLE_FORM_ENTRIES`) tout en haut de `app.js`.
+6. Commitez et poussez (`git push`) sur GitHub.
 
-> **Note :** Google Forms ajoute automatiquement une colonne **`Horodateur`** en première colonne. Si quelqu'un remplit le formulaire plusieurs fois, **seule sa dernière réponse soumise est conservée** par le site.
+### Comment ça marche une fois relié
+- **Dernière réponse gagnante :** si quelqu'un remplit plusieurs fois le formulaire, seule sa dernière soumission est conservée.
+- **Rafraîchissement :** les données sont visibles en **~1 minute** avec l'URL du script (ou ~5 minutes avec « Publier sur le web »).
+- **Cache instantané :** un cache local (`localStorage`) affiche immédiatement les dernières fiches connues pendant que le site vérifie les nouveautés en arrière-plan.
+- **Fiche pré-remplie :** le bouton **« Modifier ma liste d'envies / mon profil »** demande d'abord *« Qui es-tu ? »* puis ouvre le Google Form déjà pré-rempli avec la fiche actuelle de la personne.
+- **Liens cliquables :** toute URL (`https://…`) ajoutée dans une liste d'envies devient automatiquement un lien cliquable dans la fenêtre de détail.
 
-Cliquez sur **Envoyer → onglet Lien (🔗)**, copiez l'URL du formulaire et collez-la dans la variable `GOOGLE_FORM_URL` tout en haut de `app.js`.
+> **Confidentialité :** le Google Sheet des réponses est accessible en lecture seule à toute personne disposant du lien. N'y mettez aucune information sensible (ni le nom du donneur !).
 
 ---
 
-## 3. Lier et publier le Google Sheet en CSV
+## 3. Méthode manuelle (alternative)
 
-1. Dans votre Google Form, allez dans l'onglet **Réponses** puis cliquez sur **Lier à Sheets** (pour créer un Google Sheet relié).
-2. Ouvrez ce Google Sheet, puis allez dans **Fichier → Partager → Publier sur le web**.
-3. Dans la fenêtre qui s'ouvre :
-   - Choisissez l'onglet contenant les réponses du formulaire (ex. *Réponses au formulaire 1*) au lieu de « Document entier ».
-   - Remplacez « Page Web » par **Valeurs séparées par des virgules (.csv)**.
-   - Cliquez sur **Publier**.
-4. Copiez l'URL CSV générée et collez-la dans la variable `GOOGLE_SHEET_CSV_URL` tout en haut de `app.js`.
+Si vous préférez créer le formulaire et le tableau à la main sans script :
 
-> **Bon à savoir :** Google met parfois jusqu'à ~5 minutes à rafraîchir un Sheet publié en CSV après une nouvelle réponse.
+1. Créez un Google Form avec exactement ces questions :
+   - **`Prénom`** *(Obligatoire)* — **Liste déroulante** avec exactement : `Gabriel C`, `Gilles`, `Sandy`, `Valérie`, `Gilbert`, `Laurent Castelbou`
+   - **`Anecdote`** — **Paragraphe**
+   - **`Liste d'envies`** *(Obligatoire)* — **Paragraphe** *(indiquez : « Une envie par ligne »)*
+   - **`Tailles`** — **Réponse courte** *(ex. `Pull : M · Pointure : 43`)*
+   - **`Allergies / à éviter`** — **Réponse courte** *(optionnel)*
+   - **`Photo (lien)`** — **Réponse courte** *(optionnel)*
+2. Dans l'onglet **Réponses** du formulaire, cliquez sur **Lier à Sheets**.
+3. Ouvrez le Google Sheet puis allez dans **Fichier → Partager → Publier sur le web**, sélectionnez l'onglet des réponses (ex. *Réponses au formulaire 1*), choisissez **Valeurs séparées par des virgules (.csv)** et cliquez sur **Publier**.
+4. Collez l'URL CSV dans `GOOGLE_SHEET_CSV_URL` et le lien **Envoyer → Lien** du formulaire dans `GOOGLE_FORM_URL` tout en haut de `app.js`.
+5. Laissez `GOOGLE_FORM_ENTRIES` vide (le formulaire s'ouvrira simplement vierge), ou récupérez les identifiants `entry.…` via le menu **⋮ → Obtenir le lien prérempli** de Google Forms.
 
 ---
 

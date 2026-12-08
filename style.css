@@ -806,6 +806,68 @@ main {
   font-size: 0.9rem;
 }
 
+.wish-link {
+  color: var(--gold-light);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+/* Sélecteur « Qui es-tu ? » */
+.picker-panel {
+  max-width: 460px;
+  text-align: center;
+}
+
+.picker-hint {
+  color: var(--cream-muted);
+  font-size: 0.9rem;
+  margin: 0.4rem 0 1.2rem;
+}
+
+.picker-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+@media (max-width: 380px) {
+  .picker-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.picker-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--cream);
+  text-decoration: none;
+  font-weight: 600;
+  text-align: left;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.picker-item:hover,
+.picker-item:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--gold-light);
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.45);
+  outline: none;
+}
+
+.picker-item .avatar {
+  width: 44px;
+  height: 44px;
+  border-width: 2px;
+  box-shadow: none;
+}
+
 /* Accessibilité : réduction des animations */
 @media (prefers-reduced-motion: reduce) {
   .hero-slide.is-active .hero-img,

@@ -116,6 +116,17 @@
     </div>
   </div>
 
+  <!-- Modale de sélection « Qui es-tu ? » avant d'ouvrir le formulaire pré-rempli -->
+  <div id="picker" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="modal-backdrop" data-close-picker></div>
+    <div class="modal-panel picker-panel" role="document">
+      <button type="button" id="picker-close" class="modal-close" aria-label="Fermer">×</button>
+      <h2 id="picker-title" class="modal-name">Qui es-tu ? ✏️</h2>
+      <p class="picker-hint">Ta fiche s'ouvre dans Google Forms, déjà pré-remplie avec tes infos actuelles. Modifie ce que tu veux puis envoie !</p>
+      <div id="picker-list" class="picker-list"></div>
+    </div>
+  </div>
+
   <script src="app.js" defer></script>
 </body>
 </html>
