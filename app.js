@@ -987,7 +987,7 @@ function parseWishlist(raw) {
 
 function normalizePhotoUrl(raw) {
   const url = String(raw || "").trim();
-  if (!url) return "";
+  if (!url || !/^https?:\/\//i.test(url)) return "";
 
   const fileMatch = url.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i);
   if (fileMatch) {
