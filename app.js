@@ -4,14 +4,21 @@
    ========================================================================== */
 
 // 1. Lien CSV de votre Google Sheet (URL gviz générée par le script ou URL « Publier sur le web » CSV)
-const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1eIi8wG5FOmA-st7QlQX7JH-bWPk7_KpVzYbSwYlzpws/gviz/tq?tqx=out:csv&gid=844855576";
+const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/14EpVgGrHnHkWYIxAeEtsh34umvs00vcto10DhuXLR0I/gviz/tq?tqx=out:csv&gid=389517730";
 
 // 2. Lien de partage de votre Google Form pour que chacun modifie ses envies
-const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfo58nkDQjjHQI9f5mRIyEJ7oao3kJWp7dtWm9Ir5YG92JGwg/viewform";
+const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfxDNEL1Zgg8xw_Yr2dtQN-_87Zhz-vXjxZhZdo6bDEt7PeGQ/viewform";
 
 // Identifiants des questions du Google Form (fournis par le script google-apps-script/creer-formulaire.gs).
 // Permettent d'ouvrir le formulaire déjà pré-rempli avec le prénom et la fiche actuelle.
-const GOOGLE_FORM_ENTRIES = { name: "entry.1120645082", anecdote: "entry.1335572759", wishlist: "entry.347599559", sizes: "entry.2107622330", allergies: "entry.2011709211", photo: "entry.2122041607" };
+const GOOGLE_FORM_ENTRIES = {
+  "name": "entry.451154711",
+  "anecdote": "entry.1112173896",
+  "wishlist": "entry.1607472833",
+  "sizes": "entry.1730052595",
+  "allergies": "entry.2065658406",
+  "photo": "entry.1265031821"
+};
 
 // 3. Photos du carrousel plein écran (dossier images/carousel/). Ajoutez/retirez des lignes librement.
 const CAROUSEL_PHOTOS = [
@@ -34,10 +41,41 @@ const CAROUSEL_INTERVAL_MS = 4500;
 
 // 4. Tirage au sort chiffré par code PIN (généré avec outils/generateur-tirage.html)
 // Chaque personne ne peut déchiffrer que son propre destinataire avec son code secret.
-const SECRET_DRAW = {};
+const SECRET_DRAW = {
+  "gabriel": {
+    "s": "1f7A1x6hCRNJZVJGnjiBEA==",
+    "c": "6tJZ+HWr0m1tMUdwMf7Jr8MuyHVRScxw7Vm7",
+    "t": "uqi1LZ1psydnnh+Jezjvbw=="
+  },
+  "gilles": {
+    "s": "iPgHteM26N8HyMk7tzdurw==",
+    "c": "4jzi9lXv3t66A8Iq0AoVOJR/YsTYtNQXMtM/YA==",
+    "t": "eDyaG4KrDgwi3q4kzRosZA=="
+  },
+  "sandy": {
+    "s": "iqAI6FGJ7nTavXbSlJ7+Ug==",
+    "c": "NhnafCex9PLx1toPlZZ6UCaHVzZA9vK46oDSsQ==",
+    "t": "bmd3uds39VZS2WQwhSxgkQ=="
+  },
+  "valerie": {
+    "s": "vCbvlTTzI36dAiY5Nl4/Uw==",
+    "c": "gbfkwWNbwgYexVnCixjGunRvqDECudW7GfA=",
+    "t": "Bsc3gy74breyvJjOPuRLrQ=="
+  },
+  "gilbert": {
+    "s": "p0KfzpCnhKE51x6I/3YFUA==",
+    "c": "stSpfyp3VIW8Cq2x4XfjmjRHKK60+SVJ6kTJrA==",
+    "t": "TwAjENXnVKh9I/6HrG2KlA=="
+  },
+  "laurent": {
+    "s": "Xmv2wamO6ztJps8/sKEMeQ==",
+    "c": "3eM7irgpz61vkCAa/PgHHzmEFdqwKPKGpT6rBg==",
+    "t": "HCXAizbPU+4KzT5j+U76zA=="
+  }
+};
 
 // 5. URL d'application Web Google Apps Script (optionnel) pour synchroniser le compteur « Cadeau acheté »
-const GIFT_TRACKER_URL = "";
+const GIFT_TRACKER_URL = "https://script.google.com/macros/s/AKfycbwNg6lF4S9fqn5_8uJf8OquFfkGv85s_MZ6sknGrjoeNDUjxuPgrYcTl3QZK_hMepCh/exec";
 
 // 6. Liste des participants et données d'exemple par défaut (fallback)
 const MEMBERS = [
