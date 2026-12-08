@@ -32,7 +32,14 @@ const CAROUSEL_PHOTOS = [
 ];
 const CAROUSEL_INTERVAL_MS = 4500;
 
-// 4. Liste des participants et données d'exemple par défaut (fallback)
+// 4. Tirage au sort chiffré par code PIN (généré avec outils/generateur-tirage.html)
+// Chaque personne ne peut déchiffrer que son propre destinataire avec son code secret.
+const SECRET_DRAW = {};
+
+// 5. URL d'application Web Google Apps Script (optionnel) pour synchroniser le compteur « Cadeau acheté »
+const GIFT_TRACKER_URL = "";
+
+// 6. Liste des participants et données d'exemple par défaut (fallback)
 const MEMBERS = [
   {
     id: "gabriel",
@@ -143,6 +150,8 @@ const MEMBERS = [
    ========================================================================== */
 
 const SHEET_CACHE_KEY = "secretSanta.sheetCache.v1";
+const DRAW_UNLOCKED_KEY = "secretSanta.unlockedDraw.v1";
+const GIFT_BOUGHT_KEY = "secretSanta.boughtMap.v1";
 
 function cloneFallback() {
   return MEMBERS.map((m) => ({
@@ -158,23 +167,30 @@ let openMemberId = null;
 let isFetching = false;
 let lastFetchAt = 0;
 let hasCachedData = false;
+let unlockedDraw = null;
+let serverGiftStatuses = null;
+let serverBoughtCount = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   setupFormButton();
   setupPickerEvents();
+  setupDrawModal();
   initSnow();
   initHeroCarousel();
   renderCards(currentMembers);
   setupModalEvents();
+  updateGiftProgressUI();
   loadSheetData();
+  loadGiftTrackerStatus();
 
   document.addEventListener("visibilitychange", () => {
-    if (
-      !document.hidden &&
-      (GOOGLE_SHEET_CSV_URL || "").trim() &&
-      Date.now() - lastFetchAt > 60000
-    ) {
-      loadSheetData({ silent: true });
+    if (!document.hidden) {
+      if ((GOOGLE_SHEET_CSV_URL || "").trim() && Date.now() - lastFetchAt > 60000) {
+        loadSheetData({ silent: true });
+      }
+      if ((GIFT_TRACKER_URL || "").trim()) {
+        loadGiftTrackerStatus();
+      }
     }
   });
 });
@@ -373,7 +389,14 @@ function initHeroCarousel() {
   document.addEventListener("keydown", (event) => {
     const modal = document.getElementById("modal");
     const picker = document.getElementById("picker");
-    if ((modal && !modal.hidden) || (picker && !picker.hidden)) return;
+    const drawModal = document.getElementById("draw-modal");
+    if (
+      (modal && !modal.hidden) ||
+      (picker && !picker.hidden) ||
+      (drawModal && !drawModal.hidden)
+    ) {
+      return;
+    }
     const tag = document.activeElement && document.activeElement.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
@@ -386,6 +409,575 @@ function initHeroCarousel() {
 
   setActive(0);
   schedule();
+}
+
+/* ==========================================================================
+   CHIFFREMENT / DÉCHIFFREMENT PAR CODE PIN (SHA-256)
+   ========================================================================== */
+
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+]);
+
+function sha256Bytes(bytes) {
+  const len = bytes.length;
+  const bitLen = len * 8;
+  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(bytes);
+  buf[len] = 0x80;
+
+  const view = new DataView(buf.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  let h0 = 0x6a09e667;
+  let h1 = 0xbb67ae85;
+  let h2 = 0x3c6ef372;
+  let h3 = 0xa54ff53a;
+  let h4 = 0x510e527f;
+  let h5 = 0x9b05688c;
+  let h6 = 0x1f83d9ab;
+  let h7 = 0x5be0cd19;
+
+  const w = new Uint32Array(64);
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let i = 0; i < 16; i++) {
+      w[i] = view.getUint32(offset + i * 4, false);
+    }
+    for (let i = 16; i < 64; i++) {
+      const s0 =
+        ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^
+        ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^
+        (w[i - 15] >>> 3);
+      const s1 =
+        ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^
+        ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^
+        (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+
+    let a = h0;
+    let b = h1;
+    let c = h2;
+    let d = h3;
+    let e = h4;
+    let f = h5;
+    let g = h6;
+    let h = h7;
+
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) >>> 0;
+
+      h = g;
+      g = f;
+      f = e;
+      e = (d + temp1) >>> 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) >>> 0;
+    }
+
+    h0 = (h0 + a) >>> 0;
+    h1 = (h1 + b) >>> 0;
+    h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0;
+    h5 = (h5 + f) >>> 0;
+    h6 = (h6 + g) >>> 0;
+    h7 = (h7 + h) >>> 0;
+  }
+
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  outView.setUint32(0, h0, false);
+  outView.setUint32(4, h1, false);
+  outView.setUint32(8, h2, false);
+  outView.setUint32(12, h3, false);
+  outView.setUint32(16, h4, false);
+  outView.setUint32(20, h5, false);
+  outView.setUint32(24, h6, false);
+  outView.setUint32(28, h7, false);
+  return out;
+}
+
+function concatBytes(...arrays) {
+  const total = arrays.reduce((sum, arr) => sum + arr.length, 0);
+  const out = new Uint8Array(total);
+  let pos = 0;
+  arrays.forEach((arr) => {
+    out.set(arr, pos);
+    pos += arr.length;
+  });
+  return out;
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function bytesToHex(bytes) {
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, "0");
+  }
+  return hex;
+}
+
+function deriveDrawKey(pin, memberId, saltBytes) {
+  const encoder = new TextEncoder();
+  let h = sha256Bytes(
+    encoder.encode(`${memberId}:${String(pin || "").trim()}:${bytesToHex(saltBytes)}`)
+  );
+  for (let i = 0; i < 15000; i++) {
+    h = sha256Bytes(h);
+  }
+  return h;
+}
+
+function decryptDrawEntry(entry, memberId, pin) {
+  if (!entry || !entry.s || !entry.c || !entry.t) return null;
+  try {
+    const encoder = new TextEncoder();
+    const salt = base64ToBytes(entry.s);
+    const cipher = base64ToBytes(entry.c);
+    const tag = base64ToBytes(entry.t);
+
+    const key = deriveDrawKey(pin, memberId, salt);
+    const encKey = sha256Bytes(concatBytes(key, encoder.encode("enc")));
+    const macKey = sha256Bytes(concatBytes(key, encoder.encode("mac")));
+
+    const expectedTag = sha256Bytes(concatBytes(macKey, salt, cipher)).slice(0, 16);
+    if (expectedTag.length !== tag.length) return null;
+    let diff = 0;
+    for (let i = 0; i < tag.length; i++) {
+      diff |= expectedTag[i] ^ tag[i];
+    }
+    if (diff !== 0) return null;
+
+    const plain = new Uint8Array(cipher.length);
+    for (let offset = 0; offset < cipher.length; offset += 32) {
+      const blockIndex = Math.floor(offset / 32);
+      const mask = sha256Bytes(concatBytes(encKey, new Uint8Array([blockIndex])));
+      const end = Math.min(32, cipher.length - offset);
+      for (let j = 0; j < end; j++) {
+        plain[offset + j] = cipher[offset + j] ^ mask[j];
+      }
+    }
+
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(plain);
+    const payload = JSON.parse(decoded);
+    return payload && payload.targetId ? String(payload.targetId) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* ==========================================================================
+   MODALE TIRAGE SECRET & SUIVI « CADEAU ACHETÉ »
+   ========================================================================== */
+
+function readLocalJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed || fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function writeLocalJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    // Stockage local indisponible
+  }
+}
+
+function getLocalBoughtMap() {
+  const map = readLocalJson(GIFT_BOUGHT_KEY, {});
+  return typeof map === "object" && map !== null ? map : {};
+}
+
+function isGiftBoughtFor(giverId) {
+  if (serverGiftStatuses && typeof serverGiftStatuses[giverId] === "boolean") {
+    return serverGiftStatuses[giverId];
+  }
+  const localMap = getLocalBoughtMap();
+  return Boolean(localMap[giverId]);
+}
+
+function updateGiftProgressUI() {
+  const total = MEMBERS.length;
+  let boughtCount = 0;
+
+  if (typeof serverBoughtCount === "number" && Number.isFinite(serverBoughtCount)) {
+    boughtCount = Math.max(0, Math.min(total, serverBoughtCount));
+  } else {
+    const localMap = getLocalBoughtMap();
+    boughtCount = MEMBERS.filter((m) => Boolean(localMap[m.id])).length;
+  }
+
+  const countEl = document.getElementById("gift-progress-count");
+  const fillEl = document.getElementById("gift-progress-fill");
+  const trackEl = document.getElementById("gift-progress-track");
+  const noteEl = document.getElementById("gift-progress-note");
+
+  if (countEl) {
+    countEl.textContent = `${boughtCount} / ${total} acheté${boughtCount > 1 ? "s" : ""}`;
+  }
+  if (fillEl) {
+    const pct = total > 0 ? Math.round((boughtCount / total) * 100) : 0;
+    fillEl.style.width = `${pct}%`;
+  }
+  if (trackEl) {
+    trackEl.setAttribute("aria-valuemax", String(total));
+    trackEl.setAttribute("aria-valuenow", String(boughtCount));
+  }
+  if (noteEl) {
+    if ((GIFT_TRACKER_URL || "").trim()) {
+      noteEl.textContent =
+        boughtCount === total
+          ? "🎄 Bravo ! Tout le monde est prêt pour le réveillon !"
+          : "Compteur anonyme synchronisé en direct avec toute la famille.";
+    } else {
+      noteEl.textContent =
+        "Coche « Cadeau acheté » dans ton tirage secret pour garder ton pense-bête sur cet appareil.";
+    }
+  }
+}
+
+async function loadGiftTrackerStatus() {
+  const url = (GIFT_TRACKER_URL || "").trim();
+  if (!url) return;
+
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const response = await fetch(`${url}${sep}action=status&t=${Date.now()}`, {
+      cache: "no-store"
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (data && typeof data.boughtCount === "number") {
+      serverBoughtCount = data.boughtCount;
+      if (data.statuses && typeof data.statuses === "object") {
+        serverGiftStatuses = data.statuses;
+      }
+      updateGiftProgressUI();
+      if (unlockedDraw) {
+        syncDrawResultCheckbox();
+      }
+    }
+  } catch (e) {
+    // Silencieux : garde l'état local si hors ligne
+  }
+}
+
+async function saveGiftBoughtStatus(giverId, bought) {
+  const localMap = getLocalBoughtMap();
+  localMap[giverId] = Boolean(bought);
+  writeLocalJson(GIFT_BOUGHT_KEY, localMap);
+
+  if (serverGiftStatuses && typeof serverGiftStatuses === "object") {
+    serverGiftStatuses[giverId] = Boolean(bought);
+    serverBoughtCount = MEMBERS.filter((m) => Boolean(serverGiftStatuses[m.id])).length;
+  }
+  updateGiftProgressUI();
+
+  const hintEl = document.getElementById("draw-sync-hint");
+  const url = (GIFT_TRACKER_URL || "").trim();
+  if (!url) {
+    if (hintEl) {
+      hintEl.textContent = "Enregistré sur cet appareil.";
+    }
+    return;
+  }
+
+  if (hintEl) hintEl.textContent = "Enregistrement en cours…";
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const response = await fetch(
+      `${url}${sep}action=set&giver=${encodeURIComponent(giverId)}&bought=${bought ? "1" : "0"}&t=${Date.now()}`,
+      { cache: "no-store" }
+    );
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    if (data && typeof data.boughtCount === "number") {
+      serverBoughtCount = data.boughtCount;
+      if (data.statuses && typeof data.statuses === "object") {
+        serverGiftStatuses = data.statuses;
+      }
+      updateGiftProgressUI();
+    }
+    if (hintEl) hintEl.textContent = "Synchronisé avec toute la famille ✅";
+  } catch (e) {
+    if (hintEl) {
+      hintEl.textContent = "Enregistré localement (synchronisation indisponible pour le moment).";
+    }
+  }
+}
+
+function updateDrawButtonLabel() {
+  const btn = document.getElementById("draw-btn");
+  if (!btn) return;
+  if (unlockedDraw && unlockedDraw.giverId) {
+    const giver = currentMembers.find((m) => m.id === unlockedDraw.giverId);
+    btn.textContent = giver ? `🎁 Mon tirage (${giver.name})` : "🎁 Mon tirage secret";
+  } else {
+    btn.textContent = "🔐 Découvrir mon tirage";
+  }
+}
+
+function syncDrawResultCheckbox() {
+  const checkbox = document.getElementById("draw-bought-checkbox");
+  const textEl = document.getElementById("draw-bought-text");
+  if (!checkbox || !unlockedDraw) return;
+
+  const isBought = isGiftBoughtFor(unlockedDraw.giverId);
+  checkbox.checked = isBought;
+  if (textEl) {
+    textEl.textContent = isBought
+      ? "Cadeau acheté ! 🎁✅"
+      : "Je n'ai pas encore acheté le cadeau";
+  }
+}
+
+function renderDrawResult() {
+  if (!unlockedDraw) return;
+  const unlockView = document.getElementById("draw-unlock-view");
+  const resultView = document.getElementById("draw-result-view");
+  const giverLabel = document.getElementById("draw-giver-label");
+  const photoEl = document.getElementById("draw-target-photo");
+  const nameEl = document.getElementById("draw-target-name");
+  const badgeEl = document.getElementById("draw-target-badge");
+
+  const giver = currentMembers.find((m) => m.id === unlockedDraw.giverId);
+  const target = currentMembers.find((m) => m.id === unlockedDraw.targetId);
+  if (!giver || !target) return;
+
+  if (giverLabel) giverLabel.textContent = giver.name;
+  if (photoEl) applyAvatarSource(photoEl, target.photo, target.name);
+  if (nameEl) nameEl.textContent = target.name;
+  if (badgeEl) {
+    badgeEl.className = `badge badge-${target.badge}`;
+    badgeEl.textContent = target.role;
+  }
+
+  syncDrawResultCheckbox();
+
+  if (unlockView) unlockView.hidden = true;
+  if (resultView) resultView.hidden = false;
+}
+
+function showDrawUnlockView() {
+  const unlockView = document.getElementById("draw-unlock-view");
+  const resultView = document.getElementById("draw-result-view");
+  const errorEl = document.getElementById("draw-error");
+  const pinInput = document.getElementById("draw-pin");
+
+  if (errorEl) errorEl.hidden = true;
+  if (pinInput) pinInput.value = "";
+  if (resultView) resultView.hidden = true;
+  if (unlockView) unlockView.hidden = false;
+}
+
+function setupDrawModal() {
+  const drawBtn = document.getElementById("draw-btn");
+  const drawModal = document.getElementById("draw-modal");
+  const closeBtn = document.getElementById("draw-close");
+  const giverSelect = document.getElementById("draw-giver");
+  const form = document.getElementById("draw-form");
+  const pinInput = document.getElementById("draw-pin");
+  const pinToggle = document.getElementById("draw-pin-toggle");
+  const rememberCheck = document.getElementById("draw-remember");
+  const errorEl = document.getElementById("draw-error");
+  const unavailableEl = document.getElementById("draw-unavailable");
+  const seeWishlistBtn = document.getElementById("draw-see-wishlist");
+  const boughtCheckbox = document.getElementById("draw-bought-checkbox");
+  const lockBtn = document.getElementById("draw-lock-btn");
+
+  if (!drawBtn || !drawModal) return;
+
+  if (giverSelect) {
+    giverSelect.innerHTML = "";
+    MEMBERS.forEach((m) => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = `${m.name} (${m.role})`;
+      giverSelect.appendChild(opt);
+    });
+  }
+
+  const hasDraw =
+    SECRET_DRAW && typeof SECRET_DRAW === "object" && Object.keys(SECRET_DRAW).length > 0;
+  if (!hasDraw && unavailableEl && form) {
+    unavailableEl.hidden = false;
+    form.hidden = true;
+  }
+
+  const saved = readLocalJson(DRAW_UNLOCKED_KEY, null);
+  if (
+    saved &&
+    saved.giverId &&
+    saved.targetId &&
+    MEMBERS.some((m) => m.id === saved.giverId) &&
+    MEMBERS.some((m) => m.id === saved.targetId)
+  ) {
+    unlockedDraw = saved;
+    updateDrawButtonLabel();
+  }
+
+  drawBtn.addEventListener("click", openDrawModal);
+  if (closeBtn) closeBtn.addEventListener("click", closeDrawModal);
+  drawModal.addEventListener("click", (event) => {
+    if (event.target.hasAttribute("data-close-draw")) {
+      closeDrawModal();
+    }
+  });
+
+  if (pinToggle && pinInput) {
+    pinToggle.addEventListener("click", () => {
+      const isPassword = pinInput.type === "password";
+      pinInput.type = isPassword ? "text" : "password";
+      pinInput.focus();
+    });
+  }
+
+  if (form) {
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!errorEl || !giverSelect || !pinInput) return;
+
+      errorEl.hidden = true;
+      const giverId = giverSelect.value;
+      const pin = pinInput.value.trim();
+
+      if (!pin) {
+        errorEl.textContent = "Entre ton code secret pour débloquer ton tirage.";
+        errorEl.hidden = false;
+        pinInput.focus();
+        return;
+      }
+
+      const targetId = decryptDrawEntry(SECRET_DRAW[giverId], giverId, pin);
+      if (!targetId || !MEMBERS.some((m) => m.id === targetId)) {
+        errorEl.textContent = "Code secret incorrect pour ce prénom. Vérifie ton message WhatsApp !";
+        errorEl.hidden = false;
+        pinInput.select();
+        return;
+      }
+
+      unlockedDraw = { giverId, targetId };
+      if (rememberCheck && rememberCheck.checked) {
+        writeLocalJson(DRAW_UNLOCKED_KEY, unlockedDraw);
+      } else {
+        try {
+          localStorage.removeItem(DRAW_UNLOCKED_KEY);
+        } catch (e) {}
+      }
+
+      updateDrawButtonLabel();
+      renderDrawResult();
+    });
+  }
+
+  if (seeWishlistBtn) {
+    seeWishlistBtn.addEventListener("click", () => {
+      if (!unlockedDraw) return;
+      const target = currentMembers.find((m) => m.id === unlockedDraw.targetId);
+      closeDrawModal();
+      if (target) {
+        openModal(target, drawBtn);
+      }
+    });
+  }
+
+  if (boughtCheckbox) {
+    boughtCheckbox.addEventListener("change", () => {
+      if (!unlockedDraw) return;
+      const checked = boughtCheckbox.checked;
+      const textEl = document.getElementById("draw-bought-text");
+      if (textEl) {
+        textEl.textContent = checked
+          ? "Cadeau acheté ! 🎁✅"
+          : "Je n'ai pas encore acheté le cadeau";
+      }
+      saveGiftBoughtStatus(unlockedDraw.giverId, checked);
+    });
+  }
+
+  if (lockBtn) {
+    lockBtn.addEventListener("click", () => {
+      unlockedDraw = null;
+      try {
+        localStorage.removeItem(DRAW_UNLOCKED_KEY);
+      } catch (e) {}
+      updateDrawButtonLabel();
+      showDrawUnlockView();
+      if (pinInput) pinInput.focus();
+    });
+  }
+}
+
+function openDrawModal() {
+  const drawModal = document.getElementById("draw-modal");
+  if (!drawModal) return;
+
+  if (unlockedDraw) {
+    renderDrawResult();
+  } else {
+    showDrawUnlockView();
+  }
+
+  drawModal.hidden = false;
+  document.body.classList.add("modal-open");
+
+  if (unlockedDraw) {
+    const btn = document.getElementById("draw-see-wishlist");
+    if (btn) btn.focus();
+  } else {
+    const pinInput = document.getElementById("draw-pin");
+    const closeBtn = document.getElementById("draw-close");
+    if (pinInput && !pinInput.closest("form").hidden) {
+      pinInput.focus();
+    } else if (closeBtn) {
+      closeBtn.focus();
+    }
+  }
+}
+
+function closeDrawModal() {
+  const drawModal = document.getElementById("draw-modal");
+  if (!drawModal || drawModal.hidden) return;
+
+  drawModal.hidden = true;
+  const modal = document.getElementById("modal");
+  const picker = document.getElementById("picker");
+  if ((!modal || modal.hidden) && (!picker || picker.hidden)) {
+    document.body.classList.remove("modal-open");
+  }
+
+  const drawBtn = document.getElementById("draw-btn");
+  if (drawBtn) drawBtn.focus();
 }
 
 /* ==========================================================================
@@ -509,7 +1101,8 @@ function closePicker() {
 
   picker.hidden = true;
   const modal = document.getElementById("modal");
-  if (!modal || modal.hidden) {
+  const drawModal = document.getElementById("draw-modal");
+  if ((!modal || modal.hidden) && (!drawModal || drawModal.hidden)) {
     document.body.classList.remove("modal-open");
   }
 
@@ -621,6 +1214,11 @@ function setupModalEvents() {
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    const drawModal = document.getElementById("draw-modal");
+    if (drawModal && !drawModal.hidden) {
+      closeDrawModal();
+      return;
+    }
     const picker = document.getElementById("picker");
     if (picker && !picker.hidden) {
       closePicker();
@@ -722,7 +1320,8 @@ function closeModal() {
   modal.hidden = true;
   openMemberId = null;
   const picker = document.getElementById("picker");
-  if (!picker || picker.hidden) {
+  const drawModal = document.getElementById("draw-modal");
+  if ((!picker || picker.hidden) && (!drawModal || drawModal.hidden)) {
     document.body.classList.remove("modal-open");
   }
 
@@ -776,6 +1375,13 @@ function applyCsv(csvText) {
     if (modal && !modal.hidden) {
       const fresh = currentMembers.find((m) => m.id === openMemberId);
       if (fresh) fillModal(fresh);
+    }
+  }
+
+  if (unlockedDraw) {
+    const drawModal = document.getElementById("draw-modal");
+    if (drawModal && !drawModal.hidden) {
+      renderDrawResult();
     }
   }
 

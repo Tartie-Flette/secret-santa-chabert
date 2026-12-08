@@ -90,3 +90,25 @@ Les photos d'ambiance du carrousel plein écran se trouvent dans le dossier `ima
 
 - Ajoutez vos photos au format **paysage** (idéalement environ **1920 px** de large et **moins de 300 Ko** chacune — vous pouvez les compresser gratuitement sur `squoosh.app`).
 - Vous pouvez soit **remplacer** `photo1.jpg`, `photo2.jpg` et `photo3.jpg` en gardant les mêmes noms, soit ajouter/supprimer des fichiers dans `images/carousel/` puis mettre à jour la liste `CAROUSEL_PHOTOS` tout en haut de `app.js`.
+
+---
+
+## 7. Tirage au sort secret par code PIN (`SECRET_DRAW`)
+
+1. Ouvrez [`outils/generateur-tirage.html`](outils/generateur-tirage.html) dans votre navigateur.
+2. Cochez les exclusions souhaitées (ex. Sandy ↔ Laurent Castelbou, Valérie ↔ Gilbert), puis cliquez sur **✨ Lancer le tirage chiffré**.
+3. Copiez le bloc `const SECRET_DRAW = { ... };` généré et collez-le dans `app.js` à la place de `const SECRET_DRAW = {};`.
+4. Envoyez à chaque membre de la famille son **code PIN** via les boutons WhatsApp (sans jamais voir qui tire qui !).
+
+---
+
+## 8. Synchroniser le compteur collectif « Cadeau acheté » (optionnel)
+
+Sans configuration supplémentaire, chaque personne peut déjà cocher **« Cadeau acheté ! »** sur son propre appareil (`localStorage`).
+
+Pour que toute la famille voie le **compteur collectif anonyme** (`X / 6 achetés`) en temps réel :
+1. Ouvrez votre projet dans [script.google.com](https://script.google.com) et vérifiez qu'il contient bien la dernière version de `google-apps-script/creer-formulaire.gs` (avec la fonction `doGet`).
+2. Cliquez sur **Déployer → Nouveau déploiement → Type : Application Web**.
+   - **Exécuter en tant que :** *Moi*
+   - **Qui a accès :** *Tout le monde*
+3. Copiez l'URL `/exec` obtenue et collez-la dans `GIFT_TRACKER_URL` tout en haut de `app.js`, puis poussez sur GitHub (`git push`).

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎲 Générateur de tirage secret — Les Bédoules</title>
+  <style>
+    :root {
+      --bg: #0b1a2e;
+      --card: rgba(14, 29, 44, 0.9);
+      --gold: #d4af37;
+      --gold-light: #f3d27a;
+      --cream: #fbf6ea;
+      --muted: rgba(251, 246, 234, 0.75);
+      --green: #2ea86f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--cream);
+      background: linear-gradient(160deg, #0b1a2e 0%, #0f3d2e 55%, #3d0d1a 100%);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    h1 {
+      margin: 0;
+      text-align: center;
+      color: var(--gold-light);
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+    }
+
+    .subtitle {
+      margin: 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1.5px solid rgba(212, 175, 55, 0.4);
+      border-radius: 18px;
+      padding: 1.25rem 1.4rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .panel h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.12rem;
+      color: var(--gold-light);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 0.55rem;
+      cursor: pointer;
+    }
+
+    .check-row input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--gold);
+    }
+
+    .custom-ex-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      align-items: center;
+    }
+
+    select, input[type="text"] {
+      padding: 0.5rem 0.7rem;
+      border-radius: 10px;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      background: #0a1624;
+      color: var(--cream);
+      font: inherit;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.65rem;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.16);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      font-size: 0.85rem;
+    }
+
+    .tag button {
+      background: transparent;
+      border: none;
+      color: var(--gold-light);
+      cursor: pointer;
+      font-weight: bold;
+      padding: 0;
+    }
+
+    .pins-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+
+    .pin-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.86rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.75rem 1.3rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold-light);
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #1f1404;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--cream);
+      border-color: rgba(212, 175, 55, 0.5);
+    }
+
+    .btn-small {
+      padding: 0.45rem 0.9rem;
+      font-size: 0.86rem;
+    }
+
+    .btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .wa-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.65rem;
+      margin: 0.75rem 0;
+    }
+
+    .wa-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid rgba(46, 168, 111, 0.65);
+      background: rgba(27, 122, 78, 0.24);
+      color: var(--cream);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .wa-btn.copied {
+      border-color: #7ee2b1;
+      background: rgba(46, 168, 111, 0.45);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      padding: 0.85rem;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      background: #07111d;
+      color: #f3d27a;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+
+    .error {
+      color: #ff9aa6;
+      font-weight: 600;
+      margin-top: 0.5rem;
+    }
+
+    details {
+      margin-top: 0.75rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--gold-light);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎲 Générateur de tirage secret</h1>
+    <p class="subtitle">
+      Crée le tirage au sort chiffré par code PIN sans jamais te spoiler les résultats des autres !
+    </p>
+
+    <section class="panel">
+      <h2>1. Exclusions (qui ne peut pas tirer qui)</h2>
+      <label class="check-row">
+        <input type="checkbox" id="ex-sandy-laurent" checked />
+        <span>Éviter que <strong>Sandy</strong> et <strong>Laurent Castelbou</strong> se tirent mutuellement</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="ex-valerie-gilbert" checked />
+        <span>Éviter que <strong>Valérie</strong> et <strong>Gilbert</strong> se tirent mutuellement</span>
+      </label>
+
+      <div class="custom-ex-row">
+        <span>Ajouter une exclusion :</span>
+        <select id="ex-from"></select>
+        <span>→</span>
+        <select id="ex-to"></select>
+        <button type="button" id="ex-add" class="btn btn-secondary btn-small">Ajouter</button>
+      </div>
+      <div id="ex-tags" class="tags"></div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Codes secrets (PIN) et URL du site</h2>
+      <div class="pin-item" style="margin-bottom: 0.75rem;">
+        <label for="site-url">Lien du site à inclure dans les messages WhatsApp :</label>
+        <input type="text" id="site-url" value="https://tartie-flette.github.io/secret-santa-chabert/" />
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="custom-pins-toggle" />
+        <span>Choisir les codes PIN manuellement (sinon aléatoires à 4 chiffres)</span>
+      </label>
+
+      <div id="custom-pins-box" class="pins-grid" hidden></div>
+
+      <div style="margin-top: 1rem;">
+        <button type="button" id="generate-btn" class="btn">✨ Lancer le tirage chiffré</button>
+        <p id="gen-error" class="error" hidden></p>
+      </div>
+    </section>
+
+    <section id="result-panel" class="panel" hidden>
+      <h2>3. Messages WhatsApp privés (sans spoiler !)</h2>
+      <p class="subtitle" style="text-align: left; margin-bottom: 0.6rem;">
+        Envoie à chacun son code PIN en message privé. Le nom de la personne tirée n'apparaît nulle part ici.
+      </p>
+      <div id="wa-list" class="wa-list"></div>
+
+      <h2 style="margin-top: 1.25rem;">4. Bloc à coller dans <code>app.js</code></h2>
+      <p class="subtitle" style="text-align: left; margin-bottom: 0.6rem;">
+        Remplace la ligne <code>const SECRET_DRAW = {};</code> tout en haut de <code>app.js</code> par ce bloc, puis fais <code>git commit</code> et <code>git push</code> :
+      </p>
+      <textarea id="output-code" readonly></textarea>
+      <div style="margin-top: 0.65rem;">
+        <button type="button" id="copy-code-btn" class="btn btn-small">📋 Copier le bloc SECRET_DRAW</button>
+      </div>
+
+      <details>
+        <summary>👁️ Mode secours (admin) : révéler les codes PIN et le tirage</summary>
+        <pre id="admin-spoiler" style="white-space: pre-wrap; margin-top: 0.5rem;"></pre>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    const MEMBERS = [
+      { id: "gabriel", name: "Gabriel C" },
+      { id: "gilles", name: "Gilles" },
+      { id: "sandy", name: "Sandy" },
+      { id: "valerie", name: "Valérie" },
+      { id: "gilbert", name: "Gilbert" },
+      { id: "laurent", name: "Laurent Castelbou" }
+    ];
+
+    const SHA256_K = new Uint32Array([
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ]);
+
+    function sha256Bytes(bytes) {
+      const len = bytes.length;
+      const bitLen = len * 8;
+      const paddedLen = Math.ceil((len + 9) / 64) * 64;
+      const buf = new Uint8Array(paddedLen);
+      buf.set(bytes);
+      buf[len] = 0x80;
+
+      const view = new DataView(buf.buffer);
+      view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+      view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      const w = new Uint32Array(64);
+
+      for (let offset = 0; offset < paddedLen; offset += 64) {
+        for (let i = 0; i < 16; i++) w[i] = view.getUint32(offset + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+          const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let i = 0; i < 64; i++) {
+          const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+          const ch = (e & f) ^ (~e & g);
+          const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+          const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+      }
+
+      const out = new Uint8Array(32);
+      const outView = new DataView(out.buffer);
+      outView.setUint32(0, h0, false); outView.setUint32(4, h1, false);
+      outView.setUint32(8, h2, false); outView.setUint32(12, h3, false);
+      outView.setUint32(16, h4, false); outView.setUint32(20, h5, false);
+      outView.setUint32(24, h6, false); outView.setUint32(28, h7, false);
+      return out;
+    }
+
+    function concatBytes(...arrays) {
+      const total = arrays.reduce((sum, arr) => sum + arr.length, 0);
+      const out = new Uint8Array(total);
+      let pos = 0;
+      arrays.forEach((arr) => { out.set(arr, pos); pos += arr.length; });
+      return out;
+    }
+
+    function bytesToBase64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function bytesToHex(bytes) {
+      let hex = "";
+      for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, "0");
+      return hex;
+    }
+
+    function deriveDrawKey(pin, memberId, saltBytes) {
+      const encoder = new TextEncoder();
+      let h = sha256Bytes(encoder.encode(`${memberId}:${String(pin || "").trim()}:${bytesToHex(saltBytes)}`));
+      for (let i = 0; i < 15000; i++) h = sha256Bytes(h);
+      return h;
+    }
+
+    function encryptDrawEntry(memberId, targetId, pin) {
+      const encoder = new TextEncoder();
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const plain = encoder.encode(JSON.stringify({ targetId, v: 1 }));
+      const key = deriveDrawKey(pin, memberId, salt);
+      const encKey = sha256Bytes(concatBytes(key, encoder.encode("enc")));
+      const macKey = sha256Bytes(concatBytes(key, encoder.encode("mac")));
+
+      const cipher = new Uint8Array(plain.length);
+      for (let offset = 0; offset < plain.length; offset += 32) {
+        const blockIndex = Math.floor(offset / 32);
+        const mask = sha256Bytes(concatBytes(encKey, new Uint8Array([blockIndex])));
+        const end = Math.min(32, plain.length - offset);
+        for (let j = 0; j < end; j++) cipher[offset + j] = plain[offset + j] ^ mask[j];
+      }
+
+      const tag = sha256Bytes(concatBytes(macKey, salt, cipher)).slice(0, 16);
+      return {
+        s: bytesToBase64(salt),
+        c: bytesToBase64(cipher),
+        t: bytesToBase64(tag)
+      };
+    }
+
+    function randomPin() {
+      const arr = new Uint32Array(1);
+      crypto.getRandomValues(arr);
+      return String(1000 + (arr[0] % 9000));
+    }
+
+    const extraExclusions = [];
+    const exFrom = document.getElementById("ex-from");
+    const exTo = document.getElementById("ex-to");
+    const exTags = document.getElementById("ex-tags");
+    const customPinsToggle = document.getElementById("custom-pins-toggle");
+    const customPinsBox = document.getElementById("custom-pins-box");
+
+    MEMBERS.forEach((m) => {
+      exFrom.add(new Option(m.name, m.id));
+      exTo.add(new Option(m.name, m.id));
+
+      const wrap = document.createElement("div");
+      wrap.className = "pin-item";
+      const label = document.createElement("label");
+      label.textContent = `PIN de ${m.name}`;
+      label.htmlFor = `pin-${m.id}`;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.id = `pin-${m.id}`;
+      input.placeholder = "Ex. 4829";
+      wrap.append(label, input);
+      customPinsBox.appendChild(wrap);
+    });
+    exTo.selectedIndex = 1;
+
+    customPinsToggle.addEventListener("change", () => {
+      customPinsBox.hidden = !customPinsToggle.checked;
+    });
+
+    function renderTags() {
+      exTags.innerHTML = "";
+      extraExclusions.forEach(([a, b], idx) => {
+        const na = MEMBERS.find((m) => m.id === a).name;
+        const nb = MEMBERS.find((m) => m.id === b).name;
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = `${na} ↛ ${nb} `;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.textContent = "×";
+        del.addEventListener("click", () => {
+          extraExclusions.splice(idx, 1);
+          renderTags();
+        });
+        tag.appendChild(del);
+        exTags.appendChild(tag);
+      });
+    }
+
+    document.getElementById("ex-add").addEventListener("click", () => {
+      const a = exFrom.value;
+      const b = exTo.value;
+      if (a === b) return;
+      if (!extraExclusions.some(([x, y]) => x === a && y === b)) {
+        extraExclusions.push([a, b]);
+        renderTags();
+      }
+    });
+
+    function buildForbiddenSet() {
+      const blocked = new Set();
+      if (document.getElementById("ex-sandy-laurent").checked) {
+        blocked.add("sandy->laurent");
+        blocked.add("laurent->sandy");
+      }
+      if (document.getElementById("ex-valerie-gilbert").checked) {
+        blocked.add("valerie->gilbert");
+        blocked.add("gilbert->valerie");
+      }
+      extraExclusions.forEach(([a, b]) => blocked.add(`${a}->${b}`));
+      return blocked;
+    }
+
+    function solveDraw(blocked) {
+      const ids = MEMBERS.map((m) => m.id);
+      const validResults = [];
+
+      function backtrack(idx, used, current) {
+        if (validResults.length >= 200) return;
+        if (idx === ids.length) {
+          validResults.push({ ...current });
+          return;
+        }
+        const giver = ids[idx];
+        const choices = ids.filter((t) => t !== giver && !used.has(t) && !blocked.has(`${giver}->${t}`));
+        // Mélanger les choix pour garder un tirage aléatoire
+        for (let i = choices.length - 1; i > 0; i--) {
+          const r = new Uint32Array(1);
+          crypto.getRandomValues(r);
+          const j = r[0] % (i + 1);
+          [choices[i], choices[j]] = [choices[j], choices[i]];
+        }
+        for (const target of choices) {
+          used.add(target);
+          current[giver] = target;
+          backtrack(idx + 1, used, current);
+          used.delete(target);
+          if (validResults.length > 0 && validResults.length >= 1) return;
+        }
+      }
+
+      backtrack(0, new Set(), {});
+      return validResults[0] || null;
+    }
+
+    document.getElementById("generate-btn").addEventListener("click", () => {
+      const errEl = document.getElementById("gen-error");
+      errEl.hidden = true;
+
+      const pins = {};
+      if (customPinsToggle.checked) {
+        for (const m of MEMBERS) {
+          const val = document.getElementById(`pin-${m.id}`).value.trim();
+          if (!val) {
+            errEl.textContent = `Merci de saisir un code PIN pour ${m.name}.`;
+            errEl.hidden = false;
+            return;
+          }
+          pins[m.id] = val;
+        }
+      } else {
+        MEMBERS.forEach((m) => { pins[m.id] = randomPin(); });
+      }
+
+      const draw = solveDraw(buildForbiddenSet());
+      if (!draw) {
+        errEl.textContent = "Impossible de trouver un tirage valide avec toutes ces exclusions. Retire une règle et réessaie.";
+        errEl.hidden = false;
+        return;
+      }
+
+      const encrypted = {};
+      MEMBERS.forEach((m) => {
+        encrypted[m.id] = encryptDrawEntry(m.id, draw[m.id], pins[m.id]);
+      });
+
+      const siteUrl = document.getElementById("site-url").value.trim();
+      const waList = document.getElementById("wa-list");
+      waList.innerHTML = "";
+
+      MEMBERS.forEach((m) => {
+        const msg =
+          `🎄 Coucou ${m.name} ! Voici ton code secret pour le Secret Santa des Bédoules : *${pins[m.id]}*\n` +
+          `Va sur ${siteUrl} puis clique sur « 🔐 Découvrir mon tirage » pour savoir à qui tu offres un cadeau ! 🤫🎁`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "wa-btn";
+        btn.textContent = `📱 Copier pour ${m.name}`;
+        btn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(msg);
+          btn.classList.add("copied");
+          btn.textContent = `✅ Copié pour ${m.name}`;
+        });
+        waList.appendChild(btn);
+      });
+
+      const codeText = `const SECRET_DRAW = ${JSON.stringify(encrypted, null, 2)};`;
+      document.getElementById("output-code").value = codeText;
+
+      const spoilerLines = MEMBERS.map((m) => {
+        const target = MEMBERS.find((t) => t.id === draw[m.id]);
+        return `${m.name} (PIN ${pins[m.id]})  →  ${target.name}`;
+      });
+      document.getElementById("admin-spoiler").textContent = spoilerLines.join("\n");
+      document.getElementById("result-panel").hidden = false;
+    });
+
+    document.getElementById("copy-code-btn").addEventListener("click", async (e) => {
+      const val = document.getElementById("output-code").value;
+      await navigator.clipboard.writeText(val);
+      e.target.textContent = "✅ Bloc copié !";
+      setTimeout(() => { e.target.textContent = "📋 Copier le bloc SECRET_DRAW"; }, 2000);
+    });
+  </script>
+</body>
+</html>

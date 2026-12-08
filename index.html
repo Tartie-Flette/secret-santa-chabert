@@ -40,6 +40,9 @@
       </p>
 
       <div class="header-actions">
+        <button type="button" id="draw-btn" class="btn-festive">
+          🔐 Découvrir mon tirage
+        </button>
         <a id="form-btn" class="btn-gold" href="#" target="_blank" rel="noopener noreferrer">
           ✏️ Modifier ma liste d'envies / mon profil
         </a>
@@ -65,6 +68,17 @@
         <h2 id="story-title" class="story-title">📜 Bédoule ou bédole ?</h2>
         <p>On confond souvent <em>bédoule</em> et <em>bédole</em> parce qu'ils se ressemblent énormément à l'oral comme à l'écrit (il n'y a qu'un « u » d'écart !), mais ils n'ont pourtant rien à voir. D'un côté, <strong>La Bédoule</strong>, c'est juste un coin en Provence (dans la commune de Roquefort-la-Bédoule), alors que <strong>bédole</strong> est une vieille insulte rigolote.</p>
         <p>Pour faire simple, traiter quelqu'un de bédole, c'est dire que c'est un idiot, un niais ou un gros ramolli. C'est un mot d'époque (qu'on utilisait beaucoup au XIXe siècle) pour se moquer gentiment ou méchamment de quelqu'un qui n'est pas très futé ou qui se fait vieux, un peu comme quand on dit « vieille baderne » ou « gros benêt » aujourd'hui !</p>
+      </section>
+
+      <section id="gift-progress" class="gift-progress" aria-live="polite">
+        <div class="gift-progress-top">
+          <span class="gift-progress-label">🎁 Avancement des cadeaux</span>
+          <span id="gift-progress-count" class="gift-progress-count">0 / 6 achetés</span>
+        </div>
+        <div id="gift-progress-track" class="gift-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0">
+          <div id="gift-progress-fill" class="gift-progress-fill"></div>
+        </div>
+        <p id="gift-progress-note" class="gift-progress-note"></p>
       </section>
 
       <section id="cards" class="cards-grid" aria-label="Membres des Bédoules"></section>
@@ -123,6 +137,79 @@
       <h2 id="picker-title" class="modal-name">Qui es-tu ? ✏️</h2>
       <p class="picker-hint">Ta fiche s'ouvre dans Google Forms, déjà pré-remplie avec tes infos actuelles. Modifie ce que tu veux puis envoie !</p>
       <div id="picker-list" class="picker-list"></div>
+    </div>
+  </div>
+
+  <!-- Modale « Mon tirage secret » (code PIN + case Cadeau acheté) -->
+  <div id="draw-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="draw-title">
+    <div class="modal-backdrop" data-close-draw></div>
+    <div class="modal-panel draw-panel" role="document">
+      <button type="button" id="draw-close" class="modal-close" aria-label="Fermer">×</button>
+
+      <!-- Étape 1 : Sélection du participant + saisie du PIN -->
+      <div id="draw-unlock-view">
+        <h2 id="draw-title" class="modal-name">🔐 Découvrir mon tirage</h2>
+        <p class="picker-hint">Choisis ton prénom et entre ton code secret pour découvrir à qui tu offres un cadeau cette année.</p>
+
+        <div id="draw-unavailable" class="draw-unavailable" hidden>
+          Le tirage au sort n'est pas encore publié. Reviens très vite ! 🎄
+        </div>
+
+        <form id="draw-form" class="draw-form" novalidate>
+          <div class="draw-field">
+            <label for="draw-giver">Qui es-tu ?</label>
+            <select id="draw-giver" required></select>
+          </div>
+
+          <div class="draw-field">
+            <label for="draw-pin">Ton code secret (PIN)</label>
+            <div class="draw-pin-wrap">
+              <input id="draw-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Ex. 4829" required />
+              <button type="button" id="draw-pin-toggle" class="draw-pin-toggle" aria-label="Afficher ou masquer le code">👁️</button>
+            </div>
+          </div>
+
+          <label class="draw-remember">
+            <input id="draw-remember" type="checkbox" checked />
+            <span>Mémoriser mon tirage sur cet appareil</span>
+          </label>
+
+          <p id="draw-error" class="draw-error" role="alert" hidden></p>
+
+          <button type="submit" id="draw-submit" class="btn-gold draw-submit">
+            🎁 Révéler ma personne
+          </button>
+        </form>
+      </div>
+
+      <!-- Étape 2 : Résultat révélé + case Cadeau acheté -->
+      <div id="draw-result-view" hidden>
+        <p class="draw-for">Tirage secret de <strong id="draw-giver-label"></strong></p>
+        <h2 class="modal-name">🎅 Tu offres un cadeau à :</h2>
+
+        <div class="draw-target-card">
+          <img id="draw-target-photo" class="avatar" src="" alt="" />
+          <div class="draw-target-info">
+            <p id="draw-target-name" class="draw-target-name"></p>
+            <span id="draw-target-badge" class="badge"></span>
+          </div>
+        </div>
+
+        <button type="button" id="draw-see-wishlist" class="btn-gold draw-wishlist-btn">
+          👀 Voir sa liste d'envies
+        </button>
+
+        <label class="gift-check" for="draw-bought-checkbox">
+          <input id="draw-bought-checkbox" type="checkbox" />
+          <span class="gift-check-box" aria-hidden="true"></span>
+          <span id="draw-bought-text" class="gift-check-text">Cadeau acheté !</span>
+        </label>
+        <p id="draw-sync-hint" class="draw-sync-hint"></p>
+
+        <button type="button" id="draw-lock-btn" class="draw-lock-btn">
+          🔒 Masquer / changer de personne
+        </button>
+      </div>
     </div>
   </div>
 

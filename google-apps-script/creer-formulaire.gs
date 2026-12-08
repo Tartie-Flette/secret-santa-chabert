@@ -25,6 +25,18 @@ const FAMILLE = [
   "Laurent Castelbou"
 ];
 
+const SUIVI_MEMBER_IDS = [
+  "gabriel",
+  "gilles",
+  "sandy",
+  "valerie",
+  "gilbert",
+  "laurent"
+];
+
+// Optionnel : ID du Google Sheet (laissé vide, il est détecté automatiquement)
+const SUIVI_SHEET_ID = "";
+
 function creerFormulaireSecretSanta() {
   const form = FormApp.create("🎄 Secret Santa — Les Bédoules : ma fiche");
   form
@@ -75,6 +87,7 @@ function creerFormulaireSecretSanta() {
     );
 
   const ss = SpreadsheetApp.create("Secret Santa — Les Bédoules (réponses)");
+  PropertiesService.getScriptProperties().setProperty("SHEET_ID", ss.getId());
   form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
   SpreadsheetApp.flush();
   Utilities.sleep(3000);
@@ -175,4 +188,110 @@ function creerFormulaireSecretSanta() {
         ? "✅ Sheet partagé en lecture seule (tous les utilisateurs disposant du lien)."
         : "⚠️ Partage automatique impossible : ouvrez le Sheet → Partager → « Tous les utilisateurs disposant du lien » → Lecteur.")
   );
+}
+
+/* ============================================================================
+ * APPLICATION WEB — COMPTEUR COLLECTIF ANONYME « CADEAU ACHETÉ »
+ * ============================================================================
+ * Pour activer le compteur synchronisé entre toute la famille :
+ * 1. Dans script.google.com, cliquez sur « Déployer » → « Nouveau déploiement ».
+ * 2. Type : « Application Web ».
+ *    - Exécuter en tant que : « Moi »
+ *    - Qui a accès : « Tout le monde »
+ * 3. Copiez l'URL /exec générée dans GIFT_TRACKER_URL tout en haut de app.js.
+ * (L'onglet Suivi_Cadeaux ne stocke JAMAIS à qui le cadeau est destiné.)
+ * ============================================================================
+ */
+
+function getSuiviSpreadsheet_() {
+  const props = PropertiesService.getScriptProperties();
+  let id = (SUIVI_SHEET_ID || "").trim() || props.getProperty("SHEET_ID") || "";
+
+  if (!id) {
+    const files = DriveApp.getFilesByName("Secret Santa — Les Bédoules (réponses)");
+    if (files.hasNext()) {
+      id = files.next().getId();
+      props.setProperty("SHEET_ID", id);
+    }
+  }
+  if (!id) {
+    throw new Error("Google Sheet introuvable. Renseignez SUIVI_SHEET_ID.");
+  }
+  return SpreadsheetApp.openById(id);
+}
+
+function getOrInitSuiviSheet_() {
+  const ss = getSuiviSpreadsheet_();
+  let sheet = ss.getSheetByName("Suivi_Cadeaux");
+  if (!sheet) {
+    sheet = ss.insertSheet("Suivi_Cadeaux");
+    sheet.appendRow(["ID_donneur", "Achete", "Horodateur"]);
+    SUIVI_MEMBER_IDS.forEach((id) => {
+      sheet.appendRow([id, "NON", ""]);
+    });
+  }
+  return sheet;
+}
+
+function readSuiviStatuses_(sheet) {
+  const values = sheet.getDataRange().getValues();
+  const statuses = {};
+  SUIVI_MEMBER_IDS.forEach((id) => {
+    statuses[id] = false;
+  });
+
+  for (let i = 1; i < values.length; i++) {
+    const id = String(values[i][0] || "").trim().toLowerCase();
+    const flag = String(values[i][1] || "").trim().toUpperCase();
+    if (id && Object.prototype.hasOwnProperty.call(statuses, id)) {
+      statuses[id] = flag === "OUI" || flag === "1" || flag === "TRUE";
+    }
+  }
+  return statuses;
+}
+
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  const action = String(params.action || "status").toLowerCase();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+    const sheet = getOrInitSuiviSheet_();
+
+    if (action === "set") {
+      const giver = String(params.giver || "").trim().toLowerCase();
+      const bought = params.bought === "1" || params.bought === "true";
+      if (SUIVI_MEMBER_IDS.indexOf(giver) !== -1) {
+        const values = sheet.getDataRange().getValues();
+        let rowIndex = -1;
+        for (let i = 1; i < values.length; i++) {
+          if (String(values[i][0] || "").trim().toLowerCase() === giver) {
+            rowIndex = i + 1;
+            break;
+          }
+        }
+        const now = new Date();
+        if (rowIndex === -1) {
+          sheet.appendRow([giver, bought ? "OUI" : "NON", now]);
+        } else {
+          sheet.getRange(rowIndex, 2, 1, 2).setValues([[bought ? "OUI" : "NON", now]]);
+        }
+        SpreadsheetApp.flush();
+      }
+    }
+
+    const statuses = readSuiviStatuses_(sheet);
+    const boughtCount = SUIVI_MEMBER_IDS.filter((id) => statuses[id]).length;
+
+    return ContentService.createTextOutput(
+      JSON.stringify({
+        boughtCount: boughtCount,
+        total: SUIVI_MEMBER_IDS.length,
+        statuses: statuses
+      })
+    ).setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
 }
