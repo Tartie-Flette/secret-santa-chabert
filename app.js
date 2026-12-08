@@ -15,9 +15,20 @@ const GOOGLE_FORM_ENTRIES = { name: "entry.1120645082", anecdote: "entry.1335572
 
 // 3. Photos du carrousel plein écran (dossier images/carousel/). Ajoutez/retirez des lignes librement.
 const CAROUSEL_PHOTOS = [
-  "images/carousel/photo1.jpg",
-  "images/carousel/photo2.jpg",
-  "images/carousel/photo3.jpg"
+  "images/carousel/WhatsApp Image 2026-10-26 at 11.17.37.jpeg",
+  "images/carousel/WhatsApp Image 2026-10-27 at 20.28.39.jpeg",
+  "images/carousel/WhatsApp Image 2026-10-27 at 23.23.55.jpeg",
+  "images/carousel/WhatsApp Image 2026-10-31 at 19.34.46.jpeg",
+  "images/carousel/WhatsApp Image 2026-11-07 at 12.00.30.jpeg",
+  "images/carousel/WhatsApp Image 2026-11-07 at 12.15.19.jpeg",
+  "images/carousel/WhatsApp Image 2026-11-07 at 12.45.35.jpeg",
+  "images/carousel/WhatsApp Image 2026-11-07 at 12.48.18.jpeg",
+  "images/carousel/WhatsApp Image 2026-11-08 at 01.24.47.jpeg",
+  "images/carousel/WhatsApp Image 2026-11-08 at 16.05.04.jpeg",
+  "images/carousel/WhatsApp Image 2026-12-02 at 11.30.45.jpeg",
+  "images/carousel/WhatsApp Image 2026-12-06 at 12.29.44.jpeg",
+  "images/carousel/WhatsApp Image 2026-12-06 at 12.31.15.jpeg",
+  "images/carousel/WhatsApp Image 2026-12-06 at 12.32.25.jpeg"
 ];
 const CAROUSEL_INTERVAL_MS = 6000;
 
