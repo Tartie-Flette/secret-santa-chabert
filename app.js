@@ -111,7 +111,7 @@ const MEMBERS = [
   {
     id: "laurent",
     name: "Laurent Castelbou",
-    role: "Beau-frère (mari de Sandy)",
+    role: "Beau-frère",
     badge: "beau-frere",
     photo: "images/laurent.jpg",
     anecdote:
