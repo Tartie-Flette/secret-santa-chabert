@@ -50,7 +50,6 @@ Si vous préférez créer le formulaire et le tableau à la main sans script :
    - **`Liste d'envies`** *(Obligatoire)* — **Paragraphe** *(indiquez : « Une envie par ligne »)*
    - **`Tailles`** — **Réponse courte** *(ex. `Pull : M · Pointure : 43`)*
    - **`Allergies / à éviter`** — **Réponse courte** *(optionnel)*
-   - **`Photo (lien)`** — **Réponse courte** *(optionnel)*
 2. Dans l'onglet **Réponses** du formulaire, cliquez sur **Lier à Sheets**.
 3. Ouvrez le Google Sheet puis allez dans **Fichier → Partager → Publier sur le web**, sélectionnez l'onglet des réponses (ex. *Réponses au formulaire 1*), choisissez **Valeurs séparées par des virgules (.csv)** et cliquez sur **Publier**.
 4. Collez l'URL CSV dans `GOOGLE_SHEET_CSV_URL` et le lien **Envoyer → Lien** du formulaire dans `GOOGLE_FORM_URL` tout en haut de `app.js`.

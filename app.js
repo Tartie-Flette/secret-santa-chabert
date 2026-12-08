@@ -16,8 +16,7 @@ const GOOGLE_FORM_ENTRIES = {
   "anecdote": "entry.1112173896",
   "wishlist": "entry.1607472833",
   "sizes": "entry.1730052595",
-  "allergies": "entry.2065658406",
-  "photo": "entry.1265031821"
+  "allergies": "entry.2065658406"
 };
 
 // 3. Photos du carrousel plein écran (dossier images/carousel/). Ajoutez/retirez des lignes librement.
@@ -1069,13 +1068,6 @@ function buildFormUrl(member) {
     if (GOOGLE_FORM_ENTRIES.allergies && member.allergies) {
       params.set(GOOGLE_FORM_ENTRIES.allergies, member.allergies);
     }
-    if (
-      GOOGLE_FORM_ENTRIES.photo &&
-      member.photo &&
-      !member.photo.startsWith("images/")
-    ) {
-      params.set(GOOGLE_FORM_ENTRIES.photo, member.photo);
-    }
   }
 
   return `${base}?${params.toString()}`;
@@ -1559,8 +1551,7 @@ function detectColumns(headers) {
     anecdote: -1,
     wishlist: -1,
     sizes: -1,
-    allergies: -1,
-    photo: -1
+    allergies: -1
   };
 
   headers.forEach((rawHeader, index) => {
@@ -1577,8 +1568,6 @@ function detectColumns(headers) {
       cols.sizes = index;
     } else if (cols.allergies === -1 && h.includes("allerg")) {
       cols.allergies = index;
-    } else if (cols.photo === -1 && h.includes("photo")) {
-      cols.photo = index;
     }
   });
 
@@ -1627,23 +1616,6 @@ function parseWishlist(raw) {
     .split(/[\r\n;]+/)
     .map((line) => line.replace(/^\s*[-•*]\s*/, "").trim())
     .filter(Boolean);
-}
-
-function normalizePhotoUrl(raw) {
-  const url = String(raw || "").trim();
-  if (!url || !/^https?:\/\//i.test(url)) return "";
-
-  const fileMatch = url.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i);
-  if (fileMatch) {
-    return `https://drive.google.com/thumbnail?id=${fileMatch[1]}&sz=w400`;
-  }
-
-  const idMatch = url.match(/drive\.google\.com\/open\?id=([^&#]+)/i);
-  if (idMatch) {
-    return `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w400`;
-  }
-
-  return url;
 }
 
 function mergeSheetRows(rows) {
@@ -1697,9 +1669,6 @@ function mergeSheetRows(rows) {
 
     const allergies = getCell(cols.allergies);
     if (allergies) member.allergies = allergies;
-
-    const photo = normalizePhotoUrl(getCell(cols.photo));
-    if (photo) member.photo = photo;
 
     member.fromSheet = true;
     updatedCount++;

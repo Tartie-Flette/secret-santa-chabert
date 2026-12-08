@@ -79,13 +79,6 @@ function creerFormulaireSecretSanta() {
     .setTitle("Allergies / à éviter")
     .setHelpText("Allergies, choses que tu n'aimes pas ou que tu as déjà…");
 
-  const qPhoto = form
-    .addTextItem()
-    .setTitle("Photo (lien)")
-    .setHelpText(
-      "Optionnel : lien vers une photo (Google Drive partagé « Tous les utilisateurs disposant du lien », ou lien direct d'image)."
-    );
-
   const ss = SpreadsheetApp.create("Secret Santa — Les Bédoules (réponses)");
   PropertiesService.getScriptProperties().setProperty("SHEET_ID", ss.getId());
   form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
@@ -130,8 +123,7 @@ function creerFormulaireSecretSanta() {
     anecdote: "__ANECDOTE__",
     wishlist: "__ENVIES__",
     sizes: "__TAILLES__",
-    allergies: "__ALLERGIES__",
-    photo: "__PHOTO__"
+    allergies: "__ALLERGIES__"
   };
 
   const prefill = form
@@ -141,7 +133,6 @@ function creerFormulaireSecretSanta() {
     .withItemResponse(qEnvies.createResponse(marqueurs.wishlist))
     .withItemResponse(qTailles.createResponse(marqueurs.sizes))
     .withItemResponse(qAllergies.createResponse(marqueurs.allergies))
-    .withItemResponse(qPhoto.createResponse(marqueurs.photo))
     .toPrefilledUrl();
 
   const entries = {
@@ -149,8 +140,7 @@ function creerFormulaireSecretSanta() {
     anecdote: "",
     wishlist: "",
     sizes: "",
-    allergies: "",
-    photo: ""
+    allergies: ""
   };
 
   const query = prefill.split("?")[1] || "";
