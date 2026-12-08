@@ -4,14 +4,14 @@
    ========================================================================== */
 
 // 1. Lien CSV de votre Google Sheet (URL gviz générée par le script ou URL « Publier sur le web » CSV)
-const GOOGLE_SHEET_CSV_URL = "";
+const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1eIi8wG5FOmA-st7QlQX7JH-bWPk7_KpVzYbSwYlzpws/gviz/tq?tqx=out:csv&gid=844855576";
 
 // 2. Lien de partage de votre Google Form pour que chacun modifie ses envies
-const GOOGLE_FORM_URL = "";
+const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfo58nkDQjjHQI9f5mRIyEJ7oao3kJWp7dtWm9Ir5YG92JGwg/viewform";
 
 // Identifiants des questions du Google Form (fournis par le script google-apps-script/creer-formulaire.gs).
 // Permettent d'ouvrir le formulaire déjà pré-rempli avec le prénom et la fiche actuelle.
-const GOOGLE_FORM_ENTRIES = { name: "", anecdote: "", wishlist: "", sizes: "", allergies: "", photo: "" };
+const GOOGLE_FORM_ENTRIES = { name: "entry.1120645082", anecdote: "entry.1335572759", wishlist: "entry.347599559", sizes: "entry.2107622330", allergies: "entry.2011709211", photo: "entry.2122041607" };
 
 // 3. Photos du carrousel plein écran (dossier images/carousel/). Ajoutez/retirez des lignes librement.
 const CAROUSEL_PHOTOS = [
