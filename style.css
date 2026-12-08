@@ -120,7 +120,7 @@ body.modal-open {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 1.2s ease-in-out;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hero-slide.is-active {
@@ -141,6 +141,34 @@ body.modal-open {
   object-fit: contain;
   object-position: center;
   display: block;
+  transform: scale(1);
+  will-change: transform;
+}
+
+.hero-slide.is-active .hero-img {
+  animation: kenburns 6s ease-out forwards;
+}
+
+.hero-slide:nth-child(even).is-active .hero-img {
+  animation-name: kenburnsAlt;
+}
+
+@keyframes kenburns {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.07) translate3d(-1%, -0.8%, 0);
+  }
+}
+
+@keyframes kenburnsAlt {
+  from {
+    transform: scale(1.07) translate3d(1%, 0.6%, 0);
+  }
+  to {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
 }
 
 .hero-overlay {
@@ -825,6 +853,10 @@ main {
 
 /* Accessibilité : réduction des animations */
 @media (prefers-reduced-motion: reduce) {
+  .hero-slide.is-active .hero-img {
+    animation: none;
+  }
+
   *,
   *::before,
   *::after {

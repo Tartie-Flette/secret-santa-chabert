@@ -30,7 +30,7 @@ const CAROUSEL_PHOTOS = [
   "images/carousel/WhatsApp Image 2026-12-06 at 12.31.15.jpeg",
   "images/carousel/WhatsApp Image 2026-12-06 at 12.32.25.jpeg"
 ];
-const CAROUSEL_INTERVAL_MS = 6000;
+const CAROUSEL_INTERVAL_MS = 4500;
 
 // 4. Liste des participants et données d'exemple par défaut (fallback)
 const MEMBERS = [
