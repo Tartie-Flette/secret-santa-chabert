@@ -42,6 +42,116 @@ body.modal-open {
   overflow: hidden;
 }
 
+/* Décor céleste féerique en arrière-plan (derrière le carrousel et les cartes) */
+.sky-magic {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.winter-moon {
+  position: absolute;
+  top: clamp(72px, 11vh, 115px);
+  right: clamp(18px, 6vw, 85px);
+  width: clamp(54px, 7vw, 88px);
+  height: clamp(54px, 7vw, 88px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffdf5 0%, #f7e4b0 55%, rgba(212, 175, 55, 0.75) 100%);
+  box-shadow:
+    0 0 35px rgba(243, 210, 122, 0.55),
+    0 0 90px rgba(243, 210, 122, 0.25);
+  opacity: 0.78;
+}
+
+.star {
+  position: absolute;
+  width: var(--size, 3px);
+  height: var(--size, 3px);
+  border-radius: 50%;
+  background: var(--gold-light);
+  box-shadow: 0 0 8px rgba(243, 210, 122, 0.9);
+  opacity: 0.25;
+  animation: twinkle var(--dur, 3.6s) ease-in-out var(--delay, 0s) infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.25);
+  }
+}
+
+.santa-flight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(230px, 28vw, 370px);
+  color: rgba(251, 246, 234, 0.72);
+  filter: drop-shadow(0 0 12px rgba(243, 210, 122, 0.35));
+  will-change: transform, opacity;
+  animation: santaGlide 26s cubic-bezier(0.35, 0.05, 0.65, 0.95) infinite;
+}
+
+.santa-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.stardust {
+  animation: twinkle 1.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes santaGlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(-400px, 52vh, 0) rotate(-7deg);
+  }
+  6% {
+    opacity: 0.92;
+  }
+  38% {
+    transform: translate3d(42vw, 24vh, 0) rotate(-4deg);
+  }
+  66% {
+    opacity: 0.92;
+  }
+  74% {
+    opacity: 0;
+    transform: translate3d(calc(100vw + 90px), 4vh, 0) rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(100vw + 90px), 4vh, 0) rotate(-8deg);
+  }
+}
+
+.sky-horizon {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(56px, 9vh, 110px);
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .winter-moon {
+    opacity: 0.55;
+  }
+
+  .santa-flight {
+    width: 210px;
+  }
+}
+
 /* Canvas de neige */
 #snow {
   position: fixed;
@@ -107,7 +217,9 @@ body.modal-open {
   box-shadow: 0 0 36px rgba(212, 175, 55, 0.2), var(--shadow-lg);
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(160deg, var(--night), var(--sapin) 55%, var(--bordeaux));
+  background: linear-gradient(160deg, rgba(11, 26, 46, 0.6), rgba(15, 61, 46, 0.48) 55%, rgba(90, 16, 34, 0.54));
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .hero-slides {
@@ -1176,6 +1288,17 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .hero-slide.is-active .hero-img {
     animation: none;
+  }
+
+  .santa-flight,
+  .star,
+  .stardust {
+    animation: none;
+  }
+
+  .santa-flight {
+    opacity: 0.55;
+    transform: translate3d(12vw, 18vh, 0) rotate(-5deg);
   }
 
   *,
