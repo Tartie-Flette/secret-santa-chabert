@@ -1709,30 +1709,69 @@ function mergeSheetRows(rows) {
 }
 
 /* ==========================================================================
-   ANIMATION DES FLOCONS DE NEIGE
+   CIEL POLAIRE VIVANT (AURORES BORÉALES + NEIGE 3 PLANS SUR CANVAS)
    ========================================================================== */
 
 function initSnow() {
-  const canvas = document.getElementById("snow");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  const snowCanvas = document.getElementById("snow");
+  if (!snowCanvas) return;
+  const snowCtx = snowCanvas.getContext("2d");
+  if (!snowCtx) return;
+
+  const auroraCanvas = document.getElementById("polar-aurora");
+  const auroraCtx = auroraCanvas ? auroraCanvas.getContext("2d") : null;
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let width = 0;
   let height = 0;
   let flakes = [];
   let rafId = null;
+  let time = 0;
+  let lastScrollY = window.scrollY || 0;
+  let scrollVelocity = 0;
 
+  window.addEventListener(
+    "scroll",
+    () => {
+      const y = window.scrollY || 0;
+      scrollVelocity = Math.max(-18, Math.min(18, (y - lastScrollY) * 0.25));
+      lastScrollY = y;
+    },
+    { passive: true }
+  );
+
+  // 3 plans de profondeur : 0 = lointain fin, 1 = moyen, 2 = premier plan doux
   function createFlake(randomY) {
+    const roll = Math.random();
+    const depth = roll < 0.45 ? 0 : roll < 0.85 ? 1 : 2;
+    const radius =
+      depth === 0
+        ? 0.9 + Math.random() * 1.1
+        : depth === 1
+          ? 1.7 + Math.random() * 1.5
+          : 3.1 + Math.random() * 2.1;
+    const speed =
+      depth === 0
+        ? 0.35 + Math.random() * 0.45
+        : depth === 1
+          ? 0.75 + Math.random() * 0.7
+          : 1.25 + Math.random() * 0.85;
+    const opacity =
+      depth === 0
+        ? 0.28 + Math.random() * 0.25
+        : depth === 1
+          ? 0.48 + Math.random() * 0.32
+          : 0.62 + Math.random() * 0.3;
+
     return {
+      depth,
       x: Math.random() * width,
-      y: randomY ? Math.random() * height : -10,
-      r: 1.2 + Math.random() * 2.8,
-      speed: 0.45 + Math.random() * 1.15,
+      y: randomY ? Math.random() * height : -12,
+      r: radius,
+      speed,
       driftPhase: Math.random() * Math.PI * 2,
-      driftAmp: 0.25 + Math.random() * 0.55,
-      opacity: 0.35 + Math.random() * 0.55
+      driftAmp: 0.2 + depth * 0.22 + Math.random() * 0.35,
+      opacity
     };
   }
 
@@ -1740,49 +1779,133 @@ function initSnow() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
     height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    snowCanvas.width = Math.floor(width * dpr);
+    snowCanvas.height = Math.floor(height * dpr);
+    snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (auroraCanvas && auroraCtx) {
+      // Résolution 1x suffisante pour des vagues d'aurores douces = 4x plus rapide sur mobile
+      auroraCanvas.width = width;
+      auroraCanvas.height = height;
+    }
 
     const targetCount = prefersReducedMotion
       ? 24
-      : Math.min(150, Math.max(35, Math.floor(width / 10)));
+      : Math.min(140, Math.max(42, Math.floor(width / 10)));
     flakes = Array.from({ length: targetCount }, () => createFlake(true));
 
     if (prefersReducedMotion) {
-      drawFrame(false);
+      drawAurora(0);
+      drawSnow(false);
     }
   }
 
-  function drawFrame(animate) {
-    ctx.clearRect(0, 0, width, height);
+  function drawAuroraRibbon(ctx, t, baseY, amp, freq, phase, colorTop, colorMid) {
+    const skyH = height * 0.52;
+    const bandH = height * 0.28;
+    const step = width < 600 ? 28 : 22;
+
+    const grad = ctx.createLinearGradient(0, baseY - bandH * 0.7, 0, baseY + bandH);
+    grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+    grad.addColorStop(0.35, colorTop);
+    grad.addColorStop(0.68, colorMid);
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let x = 0; x <= width + step; x += step) {
+      const wave =
+        Math.sin(x * freq + t + phase) * amp +
+        Math.cos(x * freq * 0.55 - t * 0.7 + phase) * (amp * 0.55);
+      const y = Math.min(skyH, Math.max(12, baseY + wave));
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(width + step, baseY + bandH);
+    for (let x = width + step; x >= 0; x -= step) {
+      const wave =
+        Math.sin(x * freq + t * 0.85 + phase + 0.8) * (amp * 0.8) +
+        Math.cos(x * freq * 0.45 - t * 0.5) * (amp * 0.45);
+      ctx.lineTo(x, baseY + bandH * 0.78 + wave);
+    }
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  function drawAurora(t) {
+    if (!auroraCtx || !auroraCanvas) return;
+    auroraCtx.clearRect(0, 0, width, height);
+
+    drawAuroraRibbon(
+      auroraCtx,
+      t * 0.45,
+      height * 0.14,
+      height * 0.045,
+      0.0032,
+      0,
+      "rgba(42, 195, 138, 0.24)",
+      "rgba(212, 175, 55, 0.14)"
+    );
+    drawAuroraRibbon(
+      auroraCtx,
+      t * 0.35,
+      height * 0.21,
+      height * 0.038,
+      0.0026,
+      2.1,
+      "rgba(196, 65, 108, 0.14)",
+      "rgba(46, 168, 111, 0.2)"
+    );
+  }
+
+  function drawSnow(animate) {
+    snowCtx.clearRect(0, 0, width, height);
+
+    if (animate) {
+      scrollVelocity *= 0.9;
+    }
 
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
 
       if (animate) {
-        f.y += f.speed;
-        f.driftPhase += 0.012;
+        const parallax = (f.depth + 1) * 0.22 * scrollVelocity;
+        f.y += f.speed - parallax;
+        f.driftPhase += 0.011 + f.depth * 0.003;
         f.x += Math.sin(f.driftPhase) * f.driftAmp;
 
-        if (f.y > height + 10) {
-          f.y = -10;
+        if (f.y > height + 14) {
+          f.y = -12;
+          f.x = Math.random() * width;
+        } else if (f.y < -16) {
+          f.y = height + 10;
           f.x = Math.random() * width;
         }
-        if (f.x > width + 10) f.x = -10;
-        if (f.x < -10) f.x = width + 10;
+        if (f.x > width + 14) f.x = -12;
+        if (f.x < -14) f.x = width + 12;
       }
 
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(251, 246, 234, ${f.opacity})`;
-      ctx.fill();
+      if (f.depth === 2) {
+        // Premier plan : léger halo doux
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, f.r * 1.9, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(243, 210, 122, ${f.opacity * 0.14})`;
+        snowCtx.fill();
+      }
+
+      snowCtx.beginPath();
+      snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      snowCtx.fillStyle = `rgba(251, 246, 234, ${f.opacity})`;
+      snowCtx.fill();
     }
   }
 
   function loop() {
     if (!document.hidden) {
-      drawFrame(true);
+      time += 0.016;
+      drawAurora(time);
+      drawSnow(true);
     }
     rafId = requestAnimationFrame(loop);
   }
