@@ -40,7 +40,7 @@ const CAROUSEL_PHOTOS = [
   "images/carousel/WhatsApp Image 2026-12-08 at 21.21.57.jpeg",
   "images/carousel/WhatsApp Image 2026-12-08 at 21.23.13.jpeg"
 ];
-const CAROUSEL_INTERVAL_MS = 4500;
+const CAROUSEL_INTERVAL_MS = 1300;
 
 // 4. Tirage au sort chiffré par code PIN (généré avec outils/generateur-tirage.html)
 // Chaque personne ne peut déchiffrer que son propre destinataire avec son code secret.

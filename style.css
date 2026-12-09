@@ -246,7 +246,7 @@ body.modal-open {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.35s ease-out;
 }
 
 .hero-slide.is-active {
@@ -272,7 +272,7 @@ body.modal-open {
 }
 
 .hero-slide.is-active .hero-img {
-  animation: kenburns 6s ease-out forwards;
+  animation: kenburns 2.2s ease-out forwards;
 }
 
 .hero-slide:nth-child(even).is-active .hero-img {
