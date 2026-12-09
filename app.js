@@ -356,6 +356,8 @@ function initHeroCarousel() {
   function goTo(index) {
     const nextIndex = ((index % photos.length) + photos.length) % photos.length;
     loadImage(imgEls[nextIndex]);
+    loadImage(imgEls[(nextIndex + 1) % photos.length]);
+    loadImage(imgEls[(nextIndex + 2) % photos.length]);
     current = nextIndex;
     setActive(current);
     schedule();
@@ -367,20 +369,36 @@ function initHeroCarousel() {
     return;
   }
 
+  loadImage(imgEls[1 % photos.length]);
+  loadImage(imgEls[2 % photos.length]);
+
   prevBtn.addEventListener("click", () => goTo(current - 1));
   nextBtn.addEventListener("click", () => goTo(current + 1));
 
-  hero.addEventListener("mouseenter", () => {
+  hero.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "mouse") return;
     pauseReasons.add("hover");
     clearTimer();
   });
-  hero.addEventListener("mouseleave", () => {
+  hero.addEventListener("pointerleave", (event) => {
+    if (event.pointerType !== "mouse") return;
     pauseReasons.delete("hover");
     schedule();
   });
 
   let touchStartX = 0;
   let touchStartY = 0;
+
+  function resumeAfterTouch() {
+    if (touchResumeTimer !== null) {
+      clearTimeout(touchResumeTimer);
+    }
+    touchResumeTimer = setTimeout(() => {
+      pauseReasons.delete("touch");
+      touchResumeTimer = null;
+      schedule();
+    }, 1800);
+  }
 
   hero.addEventListener(
     "touchstart",
@@ -415,14 +433,12 @@ function initHeroCarousel() {
         }
       }
 
-      touchResumeTimer = setTimeout(() => {
-        pauseReasons.delete("touch");
-        touchResumeTimer = null;
-        schedule();
-      }, 4000);
+      resumeAfterTouch();
     },
     { passive: true }
   );
+
+  hero.addEventListener("touchcancel", resumeAfterTouch, { passive: true });
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
