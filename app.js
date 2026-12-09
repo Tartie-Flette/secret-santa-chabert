@@ -104,7 +104,7 @@ const MEMBERS = [
     name: "Gilles",
     role: "Fils aîné",
     badge: "fils-aine",
-    photo: "images/gilles.jpg",
+    photo: "images/icone/gilles.jfif",
     anecdote:
       "Le grand frère qui jure ne pas avoir besoin de liste… jusqu'au 23 décembre au soir. Amateur de bons moments, de cuisine et de sorties en plein air.",
     wishlist: [
@@ -121,7 +121,7 @@ const MEMBERS = [
     name: "Sandy",
     role: "Fille aînée",
     badge: "fille-aine",
-    photo: "images/sandy.jpg",
+    photo: "images/icone/sandy soeur.png",
     anecdote:
       "Reine des soirées cocooning, des playlists de Noël lancées dès novembre et des petits détails qui font plaisir à toute la famille.",
     wishlist: [
@@ -138,7 +138,7 @@ const MEMBERS = [
     name: "Valérie",
     role: "Maman",
     badge: "maman",
-    photo: "images/valerie.jpg",
+    photo: "images/icone/maman.jfif",
     anecdote:
       "Celle qui veille à ce que tout le monde ait repris deux fois du gratin avant même d'ouvrir les cadeaux. Imbattable pour dénicher des petites attentions.",
     wishlist: [
@@ -155,7 +155,7 @@ const MEMBERS = [
     name: "Gilbert",
     role: "Papa",
     badge: "papa",
-    photo: "images/gilbert.jpg",
+    photo: "images/icone/papa.jfif",
     anecdote:
       "Toujours le premier à vérifier que le feu crépite bien et que les outils sont bien rangés. Apprécie autant les belles balades que les plaisirs de la table.",
     wishlist: [
@@ -172,7 +172,7 @@ const MEMBERS = [
     name: "Laurent Castelbou",
     role: "Beau-frère",
     badge: "beau-frere",
-    photo: "images/laurent.jpg",
+    photo: "images/icone/beau frere.png",
     anecdote:
       "Toujours partant pour un apéro convivial, une bonne blague au dîner ou un défi culinaire. Officiellement adopté par la team Chabert !",
     wishlist: [
