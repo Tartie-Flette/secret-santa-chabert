@@ -87,7 +87,7 @@ const MEMBERS = [
     name: "Gabriel C",
     role: "Fils",
     badge: "fils",
-    photo: "images/gabriel.jpg",
+    photo: "images/icone/gabriel_chabert_photo_compressee.jpg",
     anecdote:
       "Toujours prêt pour tester un nouveau café de spécialité, bricoler un projet de nuit ou lancer une partie de jeu de société beaucoup trop longue.",
     wishlist: [
