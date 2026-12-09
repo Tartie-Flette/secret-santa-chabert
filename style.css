@@ -326,13 +326,35 @@ body.modal-open {
 }
 
 .site-subtitle {
-  margin: 0.35rem 0 1rem;
+  margin: 0.35rem 0 0.7rem;
   font-family: "Playfair Display", Georgia, serif;
   font-size: clamp(1.2rem, 3vw, 1.7rem);
   font-weight: 600;
   color: var(--gold-light);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.header-pills {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 auto 1rem;
+}
+
+.info-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  background: rgba(14, 29, 44, 0.72);
+  color: var(--gold-light);
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
 }
 
 .site-intro {
@@ -727,6 +749,22 @@ main {
 .card:active::before,
 .card.is-touched::before {
   opacity: 1;
+}
+
+.card--target {
+  border-color: var(--gold-light);
+  box-shadow: 0 0 26px rgba(243, 210, 122, 0.48), 0 12px 30px rgba(0, 0, 0, 0.42);
+}
+
+.card-target-badge {
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-light));
+  color: #1f1404;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.35);
 }
 
 /* Avatar rond */
@@ -1454,18 +1492,50 @@ main {
 }
 
 .gift-editor-sizes select,
-#gift-editor-notes {
+#gift-editor-notes,
+#gift-editor-anecdote,
+#gift-editor-allergies {
   display: block;
   width: 100%;
   min-height: 44px;
   margin-top: 0.35rem;
-  padding: 0.4rem;
+  padding: 0.5rem 0.65rem;
   border: 1px solid var(--card-border);
   border-radius: 8px;
   background: var(--night);
   color: var(--cream);
   font: inherit;
   color-scheme: dark;
+}
+
+/* Pluie de confettis festifs */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 200;
+  overflow: hidden;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0.95;
+  animation: confettiFall var(--dur, 1.7s) cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+
+@keyframes confettiFall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift, 40px), 105vh, 0) rotate(var(--rot, 540deg));
+  }
 }
 
 .gift-editor-footer {

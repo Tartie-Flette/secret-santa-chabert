@@ -261,7 +261,7 @@
 
       <label class="check-row">
         <input type="checkbox" id="custom-pins-toggle" />
-        <span>Choisir les codes PIN manuellement (sinon aléatoires à 4 chiffres)</span>
+        <span>Choisir les codes PIN manuellement (sinon aléatoires à 6 caractères plus sûrs)</span>
       </label>
 
       <div id="custom-pins-box" class="pins-grid" hidden></div>
@@ -415,9 +415,14 @@
     }
 
     function randomPin() {
-      const arr = new Uint32Array(1);
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const arr = new Uint32Array(6);
       crypto.getRandomValues(arr);
-      return String(1000 + (arr[0] % 9000));
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += chars[arr[i] % chars.length];
+      }
+      return code;
     }
 
     const extraExclusions = [];

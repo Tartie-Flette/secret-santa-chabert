@@ -240,6 +240,15 @@ function readSuiviStatuses_(sheet) {
   return statuses;
 }
 
+function getResponsesSheet_(ss) {
+  const sheets = ss.getSheets();
+  return (
+    sheets.find((s) => s.getFormUrl()) ||
+    sheets.find((s) => s.getName() !== "Suivi_Cadeaux") ||
+    sheets[0]
+  );
+}
+
 function doGet(e) {
   const params = (e && e.parameter) || {};
   const action = String(params.action || "status").toLowerCase();
@@ -247,6 +256,35 @@ function doGet(e) {
   lock.waitLock(10000);
 
   try {
+    if (action === "saveprofile") {
+      const ss = getSuiviSpreadsheet_();
+      const respSheet = getResponsesSheet_(ss);
+      const name = String(params.name || "").trim();
+      const firstWord = name.split(/\s+/)[0].toLowerCase();
+      const isValidMember =
+        FAMILLE.indexOf(name) !== -1 ||
+        SUIVI_MEMBER_IDS.indexOf(firstWord) !== -1 ||
+        SUIVI_MEMBER_IDS.indexOf(name.toLowerCase()) !== -1;
+
+      if (!isValidMember) {
+        return ContentService.createTextOutput(
+          JSON.stringify({ ok: false, saved: false, error: "Membre inconnu" })
+        ).setMimeType(ContentService.MimeType.JSON);
+      }
+
+      const anecdote = String(params.anecdote || "").trim();
+      const wishlist = String(params.wishlist || "").trim();
+      const sizes = String(params.sizes || "").trim();
+      const allergies = String(params.allergies || "").trim();
+
+      respSheet.appendRow([new Date(), name, anecdote, wishlist, sizes, allergies]);
+      SpreadsheetApp.flush();
+
+      return ContentService.createTextOutput(
+        JSON.stringify({ ok: true, saved: true })
+      ).setMimeType(ContentService.MimeType.JSON);
+    }
+
     const sheet = getOrInitSuiviSheet_();
 
     if (action === "set") {

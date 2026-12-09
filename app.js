@@ -80,6 +80,9 @@ const SECRET_DRAW = {
 // 5. URL d'application Web Google Apps Script (optionnel) pour synchroniser le compteur « Cadeau acheté »
 const GIFT_TRACKER_URL = "https://script.google.com/macros/s/AKfycbwNg6lF4S9fqn5_8uJf8OquFfkGv85s_MZ6sknGrjoeNDUjxuPgrYcTl3QZK_hMepCh/exec";
 
+// Budget conseillé affiché en haut de la page (laissez "" pour masquer)
+const GIFT_BUDGET = "25 €";
+
 // 6. Liste des participants et données d'exemple par défaut (fallback)
 const MEMBERS = [
   {
@@ -87,7 +90,7 @@ const MEMBERS = [
     name: "Gabriel",
     role: "Fils",
     badge: "fils",
-    photo: "images/icone/gabriel_chabert_photo_compressee.jpg",
+    photo: "images/icone/gabriel.jpg",
     anecdote:
       "Toujours prêt pour tester un nouveau café de spécialité, bricoler un projet de nuit ou lancer une partie de jeu de société beaucoup trop longue.",
     wishlist: [
@@ -104,7 +107,7 @@ const MEMBERS = [
     name: "Gilles",
     role: "Fils aîné",
     badge: "fils-aine",
-    photo: "images/icone/gilles.jfif",
+    photo: "images/icone/gilles.jpg",
     anecdote:
       "Le grand frère qui jure ne pas avoir besoin de liste… jusqu'au 23 décembre au soir. Amateur de bons moments, de cuisine et de sorties en plein air.",
     wishlist: [
@@ -121,7 +124,7 @@ const MEMBERS = [
     name: "Sandy",
     role: "Fille aînée",
     badge: "fille-aine",
-    photo: "images/icone/sandy soeur.png",
+    photo: "images/icone/sandy.jpg",
     anecdote:
       "Reine des soirées cocooning, des playlists de Noël lancées dès novembre et des petits détails qui font plaisir à toute la famille.",
     wishlist: [
@@ -138,7 +141,7 @@ const MEMBERS = [
     name: "Valérie",
     role: "Maman",
     badge: "maman",
-    photo: "images/icone/maman.jfif",
+    photo: "images/icone/valerie.jpg",
     anecdote:
       "Celle qui veille à ce que tout le monde ait repris deux fois du gratin avant même d'ouvrir les cadeaux. Imbattable pour dénicher des petites attentions.",
     wishlist: [
@@ -155,7 +158,7 @@ const MEMBERS = [
     name: "Gilbert",
     role: "Papa",
     badge: "papa",
-    photo: "images/icone/papa.jfif",
+    photo: "images/icone/gilbert.jpg",
     anecdote:
       "Toujours le premier à vérifier que le feu crépite bien et que les outils sont bien rangés. Apprécie autant les belles balades que les plaisirs de la table.",
     wishlist: [
@@ -172,7 +175,7 @@ const MEMBERS = [
     name: "Laurent Castelbou",
     role: "Beau-frère",
     badge: "beau-frere",
-    photo: "images/icone/beau frere.png",
+    photo: "images/icone/laurent.jpg",
     anecdote:
       "Toujours partant pour un apéro convivial, une bonne blague au dîner ou un défi culinaire. Officiellement adopté par la team Chabert !",
     wishlist: [
@@ -213,6 +216,7 @@ let serverGiftStatuses = null;
 let serverBoughtCount = null;
 
 document.addEventListener("DOMContentLoaded", () => {
+  initHeaderPills();
   setupFormButton();
   setupPickerEvents();
   setupGiftEditor();
@@ -938,6 +942,7 @@ function setupDrawModal() {
       }
 
       updateDrawButtonLabel();
+      renderCards(currentMembers);
       renderDrawResult();
     });
   }
@@ -963,6 +968,9 @@ function setupDrawModal() {
           ? "Cadeau acheté ! 🎁✅"
           : "Je n'ai pas encore acheté le cadeau";
       }
+      if (checked) {
+        launchConfettiBurst();
+      }
       saveGiftBoughtStatus(unlockedDraw.giverId, checked);
     });
   }
@@ -974,6 +982,7 @@ function setupDrawModal() {
         localStorage.removeItem(DRAW_UNLOCKED_KEY);
       } catch (e) {}
       updateDrawButtonLabel();
+      renderCards(currentMembers);
       showDrawUnlockView();
       if (pinInput) pinInput.focus();
     });
@@ -1023,6 +1032,60 @@ function closeDrawModal() {
 }
 
 /* ==========================================================================
+   COMPTE À REBOURS NOËL, BUDGET & CONFETTIS
+   ========================================================================== */
+
+function initHeaderPills() {
+  const countdownEl = document.getElementById("countdown-pill");
+  if (countdownEl) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let christmas = new Date(now.getFullYear(), 11, 25);
+    if (today > christmas) {
+      christmas = new Date(now.getFullYear() + 1, 11, 25);
+    }
+    const diffDays = Math.round((christmas - today) / 86400000);
+    if (diffDays === 0) {
+      countdownEl.textContent = "🎅 Joyeux Noël !";
+    } else if (diffDays === 1) {
+      countdownEl.textContent = "🎄 C'est le réveillon ce soir !";
+    } else {
+      countdownEl.textContent = `⏳ J-${diffDays} avant Noël !`;
+    }
+  }
+
+  const budgetEl = document.getElementById("budget-pill");
+  const budget = (GIFT_BUDGET || "").trim();
+  if (budgetEl && budget) {
+    budgetEl.textContent = `💰 Budget conseillé : ${budget}`;
+    budgetEl.hidden = false;
+  }
+}
+
+function launchConfettiBurst() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const layer = document.createElement("div");
+  layer.className = "confetti-layer";
+  layer.setAttribute("aria-hidden", "true");
+
+  const colors = ["#f3d27a", "#d4af37", "#fbf6ea", "#ff4d63", "#2ea86f"];
+  for (let i = 0; i < 36; i++) {
+    const piece = document.createElement("span");
+    piece.className = "confetti-piece";
+    piece.style.left = `${Math.random() * 100}%`;
+    piece.style.backgroundColor = colors[i % colors.length];
+    piece.style.setProperty("--dur", `${(1.3 + Math.random() * 0.8).toFixed(2)}s`);
+    piece.style.setProperty("--drift", `${Math.round((Math.random() - 0.5) * 160)}px`);
+    piece.style.setProperty("--rot", `${Math.round(360 + Math.random() * 540)}deg`);
+    layer.appendChild(piece);
+  }
+
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 2300);
+}
+
+/* ==========================================================================
    BOUTON GOOGLE FORM & SÉLECTEUR « QUI ES-TU ? »
    ========================================================================== */
 
@@ -1046,7 +1109,7 @@ function setupFormButton() {
   }
 }
 
-function buildFormUrl(member, { wishlist, sizes }) {
+function buildFormUrl(member, { wishlist, sizes, anecdote, allergies }) {
   const rawUrl = (GOOGLE_FORM_URL || "").trim();
   const base = rawUrl.split("?")[0];
   if (!GOOGLE_FORM_ENTRIES || !GOOGLE_FORM_ENTRIES.name || !/\/viewform$/.test(base)) {
@@ -1056,7 +1119,12 @@ function buildFormUrl(member, { wishlist, sizes }) {
   const params = new URLSearchParams({ usp: "pp_url" });
   params.set(GOOGLE_FORM_ENTRIES.name, member.name);
 
-  const answers = { wishlist: wishlist.join("\n"), sizes, anecdote: member.anecdote, allergies: member.allergies };
+  const answers = {
+    wishlist: wishlist.join("\n"),
+    sizes,
+    anecdote: anecdote !== undefined ? anecdote : member.anecdote,
+    allergies: allergies !== undefined ? allergies : member.allergies
+  };
   for (const [field, answer] of Object.entries(answers)) {
     const entry = GOOGLE_FORM_ENTRIES[field];
     if (entry && answer) params.set(entry, answer);
@@ -1192,7 +1260,12 @@ function openGiftEditor(member) {
   const count = document.getElementById("gift-editor-count");
   const extra = document.getElementById("gift-editor-existing");
   const notes = document.getElementById("gift-editor-notes");
+  const anecdoteInput = document.getElementById("gift-editor-anecdote");
+  const allergiesInput = document.getElementById("gift-editor-allergies");
   const sizeFields = document.getElementById("gift-editor-sizes");
+  const submitBtn = document.getElementById("gift-editor-submit");
+  const statusEl = document.getElementById("gift-editor-status");
+
   const labels = GIFT_OPTIONS.map(([, label]) => label);
   const oldWishlist = member.wishlist.filter((item) => item !== EMPTY_WISHLIST);
   const selected = new Set(oldWishlist.filter((item) => labels.includes(item)).slice(0, GIFT_LIMIT));
@@ -1201,8 +1274,13 @@ function openGiftEditor(member) {
 
   title.textContent = `La fiche de ${member.name}`;
   notes.value = oldWishlist.filter((item) => !labels.includes(item)).join("\n");
-  extra.hidden = !notes.value;
-  extra.open = false;
+  extra.hidden = false;
+  extra.open = Boolean(notes.value);
+  anecdoteInput.value = member.fromSheet ? (member.anecdote || "") : "";
+  allergiesInput.value = member.fromSheet ? (member.allergies || "") : "";
+  if (statusEl) statusEl.textContent = "";
+  if (submitBtn) submitBtn.disabled = false;
+
   options.replaceChildren();
   sizeFields.replaceChildren();
 
@@ -1252,16 +1330,78 @@ function openGiftEditor(member) {
     return { label, select };
   });
 
-  form.onsubmit = (event) => {
+  form.onsubmit = async (event) => {
     event.preventDefault();
     const wishlist = [...selected, ...parseWishlist(notes.value).filter((item) => !labels.includes(item))];
-    const sizes = sizeSelects
+    const finalWishlist = wishlist.length ? wishlist : [EMPTY_WISHLIST];
+    const sizesArr = sizeSelects
       .filter(({ select }) => select.value)
       .map(({ label, select }) => `${label} : ${select.value}`)
       .concat(oldSizes);
+    const finalSizes = sizesArr.length ? sizesArr.join(" · ") : EMPTY_SIZES;
+    const anecdote = anecdoteInput.value.trim();
+    const allergies = allergiesInput.value.trim();
+
+    const trackerUrl = (GIFT_TRACKER_URL || "").trim();
+    if (trackerUrl) {
+      if (submitBtn) submitBtn.disabled = true;
+      if (statusEl) statusEl.textContent = "Enregistrement en cours…";
+
+      const sep = trackerUrl.includes("?") ? "&" : "?";
+      const qs = new URLSearchParams({
+        action: "saveprofile",
+        name: member.name,
+        anecdote,
+        wishlist: finalWishlist.join("\n"),
+        sizes: finalSizes,
+        allergies,
+        t: String(Date.now())
+      });
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+      try {
+        const response = await fetch(`${trackerUrl}${sep}${qs.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.saved === true) {
+            const targetMember = currentMembers.find((m) => m.id === member.id);
+            if (targetMember) {
+              targetMember.wishlist = finalWishlist;
+              targetMember.sizes = finalSizes;
+              if (anecdote) targetMember.anecdote = anecdote;
+              targetMember.allergies = allergies;
+              targetMember.fromSheet = true;
+            }
+            try {
+              localStorage.removeItem(SHEET_CACHE_KEY);
+            } catch (e) {}
+            renderCards(currentMembers);
+            if (statusEl) statusEl.textContent = "✅ Fiche enregistrée !";
+            setTimeout(() => {
+              if (submitBtn) submitBtn.disabled = false;
+              dialog.close();
+            }, 900);
+            return;
+          }
+        }
+      } catch (e) {
+        // Repli automatique vers Google Forms si l'Apps Script n'est pas encore redéployé ou hors ligne
+      } finally {
+        clearTimeout(timeoutId);
+      }
+      if (submitBtn) submitBtn.disabled = false;
+    }
+
     const url = buildFormUrl(member, {
-      wishlist: wishlist.length ? wishlist : [EMPTY_WISHLIST],
-      sizes: sizes.length ? sizes.join(" · ") : EMPTY_SIZES
+      wishlist: finalWishlist,
+      sizes: finalSizes,
+      anecdote,
+      allergies
     });
     window.open(url, "_blank", "noopener,noreferrer");
     dialog.close();
@@ -1320,8 +1460,16 @@ function renderCards(members) {
   members.forEach((member) => {
     const card = document.createElement("button");
     card.type = "button";
-    card.className = "card";
+    const isTarget = Boolean(unlockedDraw && unlockedDraw.targetId === member.id);
+    card.className = isTarget ? "card card--target" : "card";
     card.setAttribute("aria-label", `Voir la liste d'envies de ${member.name}`);
+
+    if (isTarget) {
+      const targetBadge = document.createElement("span");
+      targetBadge.className = "card-target-badge";
+      targetBadge.textContent = "🎯 À qui j'offre";
+      card.appendChild(targetBadge);
+    }
 
     const img = document.createElement("img");
     img.className = "avatar";

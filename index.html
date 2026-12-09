@@ -107,6 +107,10 @@
       <div class="header-ornament" aria-hidden="true">✨ ❄️ ✨</div>
       <h1 class="site-title">🎄 Secret Santa</h1>
       <p class="site-subtitle">Les Bédoules</p>
+      <div class="header-pills" aria-label="Informations du réveillon">
+        <span id="countdown-pill" class="info-pill"></span>
+        <span id="budget-pill" class="info-pill" hidden></span>
+      </div>
       <p class="site-intro">
         Clique sur la personne que tu as tirée au sort pour découvrir ses envies, ses tailles et ses petites anecdotes.
       </p>
@@ -222,18 +226,24 @@
       </div>
       <p class="picker-hint" id="gift-editor-help">Clique sur les images pour choisir jusqu’à 3 envies.</p>
       <div class="gift-editor-options" id="gift-editor-options" role="group" aria-labelledby="gift-editor-help"></div>
-      <details class="gift-editor-details" id="gift-editor-existing" hidden>
-        <summary>Mes envies déjà écrites</summary>
-        <label for="gift-editor-notes">Tu peux garder ou modifier ces idées.</label>
+      <details class="gift-editor-details" id="gift-editor-existing">
+        <summary>Ajouter des envies libres ou des liens</summary>
+        <label for="gift-editor-notes">Tu peux ajouter une idée précise ou coller un lien (un par ligne).</label>
         <textarea id="gift-editor-notes" rows="3"></textarea>
       </details>
+
+      <h3>Mon anecdote</h3>
+      <textarea id="gift-editor-anecdote" rows="2" placeholder="Une petite anecdote ou description amusante…"></textarea>
 
       <h3>Mes tailles</h3>
       <div class="gift-editor-sizes" id="gift-editor-sizes"></div>
 
+      <h3>Allergies / à éviter</h3>
+      <input id="gift-editor-allergies" type="text" placeholder="Ex. parfums trop sucrés, chocolat au lait…" />
+
       <div class="gift-editor-footer">
-        <button type="submit" class="btn-gold">Continuer vers la validation</button>
-        <p class="picker-hint">Clique ensuite sur « Envoyer » dans Google Forms pour enregistrer ta fiche.</p>
+        <button type="submit" id="gift-editor-submit" class="btn-gold">💾 Enregistrer ma fiche</button>
+        <p id="gift-editor-status" class="picker-hint" aria-live="polite"></p>
       </div>
     </form>
   </dialog>
@@ -262,7 +272,7 @@
           <div class="draw-field">
             <label for="draw-pin">Ton code secret (PIN)</label>
             <div class="draw-pin-wrap">
-              <input id="draw-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Ex. 4829" required />
+              <input id="draw-pin" type="password" inputmode="text" autocomplete="off" placeholder="Ex. 4829 ou K4M9X2" required />
               <button type="button" id="draw-pin-toggle" class="draw-pin-toggle" aria-label="Afficher ou masquer le code">👁️</button>
             </div>
           </div>
