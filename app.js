@@ -84,7 +84,7 @@ const GIFT_TRACKER_URL = "https://script.google.com/macros/s/AKfycbwNg6lF4S9fqn5
 const MEMBERS = [
   {
     id: "gabriel",
-    name: "Gabriel C",
+    name: "Gabriel",
     role: "Fils",
     badge: "fils",
     photo: "images/icone/gabriel_chabert_photo_compressee.jpg",
