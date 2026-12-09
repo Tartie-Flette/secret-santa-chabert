@@ -34,7 +34,11 @@ const CAROUSEL_PHOTOS = [
   "images/carousel/WhatsApp Image 2026-12-02 at 11.30.45.jpeg",
   "images/carousel/WhatsApp Image 2026-12-06 at 12.29.44.jpeg",
   "images/carousel/WhatsApp Image 2026-12-06 at 12.31.15.jpeg",
-  "images/carousel/WhatsApp Image 2026-12-06 at 12.32.25.jpeg"
+  "images/carousel/WhatsApp Image 2026-12-06 at 12.32.25.jpeg",
+  "images/carousel/WhatsApp Image 2026-12-08 at 21.21.16.jpeg",
+  "images/carousel/WhatsApp Image 2026-12-08 at 21.21.57 (1).jpeg",
+  "images/carousel/WhatsApp Image 2026-12-08 at 21.21.57.jpeg",
+  "images/carousel/WhatsApp Image 2026-12-08 at 21.23.13.jpeg"
 ];
 const CAROUSEL_INTERVAL_MS = 4500;
 
@@ -211,6 +215,7 @@ let serverBoughtCount = null;
 document.addEventListener("DOMContentLoaded", () => {
   setupFormButton();
   setupPickerEvents();
+  setupGiftEditor();
   setupDrawModal();
   initSnow();
   initHeroCarousel();
@@ -1041,7 +1046,7 @@ function setupFormButton() {
   }
 }
 
-function buildFormUrl(member) {
+function buildFormUrl(member, { wishlist, sizes }) {
   const rawUrl = (GOOGLE_FORM_URL || "").trim();
   const base = rawUrl.split("?")[0];
   if (!GOOGLE_FORM_ENTRIES || !GOOGLE_FORM_ENTRIES.name || !/\/viewform$/.test(base)) {
@@ -1051,23 +1056,10 @@ function buildFormUrl(member) {
   const params = new URLSearchParams({ usp: "pp_url" });
   params.set(GOOGLE_FORM_ENTRIES.name, member.name);
 
-  if (member.fromSheet) {
-    if (GOOGLE_FORM_ENTRIES.anecdote && member.anecdote) {
-      params.set(GOOGLE_FORM_ENTRIES.anecdote, member.anecdote);
-    }
-    if (
-      GOOGLE_FORM_ENTRIES.wishlist &&
-      Array.isArray(member.wishlist) &&
-      member.wishlist.length > 0
-    ) {
-      params.set(GOOGLE_FORM_ENTRIES.wishlist, member.wishlist.join("\n"));
-    }
-    if (GOOGLE_FORM_ENTRIES.sizes && member.sizes) {
-      params.set(GOOGLE_FORM_ENTRIES.sizes, member.sizes);
-    }
-    if (GOOGLE_FORM_ENTRIES.allergies && member.allergies) {
-      params.set(GOOGLE_FORM_ENTRIES.allergies, member.allergies);
-    }
+  const answers = { wishlist: wishlist.join("\n"), sizes, anecdote: member.anecdote, allergies: member.allergies };
+  for (const [field, answer] of Object.entries(answers)) {
+    const entry = GOOGLE_FORM_ENTRIES[field];
+    if (entry && answer) params.set(entry, answer);
   }
 
   return `${base}?${params.toString()}`;
@@ -1093,11 +1085,9 @@ function openPicker() {
 
   list.innerHTML = "";
   currentMembers.forEach((member) => {
-    const link = document.createElement("a");
-    link.className = "picker-item";
-    link.href = buildFormUrl(member);
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+    const button = document.createElement("button");
+    button.className = "picker-item";
+    button.type = "button";
 
     const img = document.createElement("img");
     img.className = "avatar";
@@ -1106,11 +1096,12 @@ function openPicker() {
     const nameSpan = document.createElement("span");
     nameSpan.textContent = member.name;
 
-    link.append(img, nameSpan);
-    link.addEventListener("click", () => {
+    button.append(img, nameSpan);
+    button.addEventListener("click", () => {
       closePicker();
+      openGiftEditor(member);
     });
-    list.appendChild(link);
+    list.appendChild(button);
   });
 
   picker.hidden = false;
@@ -1138,6 +1129,148 @@ function closePicker() {
 
   const formBtn = document.getElementById("form-btn");
   if (formBtn) formBtn.focus();
+}
+
+const GIFT_OPTIONS = [
+  ["livres", "Livres"],
+  ["musique", "Musique & audio"],
+  ["jeux", "Jeux de société"],
+  ["gourmandises", "Gourmandises"],
+  ["vetements", "Vêtements & accessoires"],
+  ["bien-etre", "Bien-être"],
+  ["sorties", "Sorties & spectacles"],
+  ["sport", "Sport & loisirs"],
+  ["surprise", "Surprise"]
+];
+const GIFT_LIMIT = 3;
+const EMPTY_WISHLIST = "Pas d’envie particulière";
+const EMPTY_SIZES = "Non renseignées";
+const CLOTHING_SIZES = [
+  {
+    label: "T-shirt",
+    aliases: ["T-shirt", "Tee-shirt", "Haut", "Pull / T-shirt"],
+    values: ["XXS", "XS", "S", "S/M", "M", "M/L", "L", "L/XL", "XL", "XXL", "3XL", "4XL"]
+  },
+  {
+    label: "Pantalon",
+    aliases: ["Pantalon"],
+    values: Array.from({ length: 15 }, (_, index) => String(32 + index * 2))
+  },
+  {
+    label: "Chaussettes",
+    aliases: ["Chaussettes"],
+    values: ["31–34", "35–38", "39–42", "43–46", "47–50"]
+  }
+];
+
+function giftImage(slug) {
+  const image = document.createElement("img");
+  image.src = `images/cadeaux/${slug}.webp`;
+  image.alt = "";
+  image.width = 256;
+  image.height = 256;
+  return image;
+}
+
+function setupGiftEditor() {
+  const dialog = document.getElementById("gift-editor");
+  document.getElementById("gift-editor-close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => {
+    document.body.classList.remove("modal-open");
+    document.getElementById("form-btn").focus({ preventScroll: true });
+  });
+}
+
+function openGiftEditor(member) {
+  const dialog = document.getElementById("gift-editor");
+  const form = document.getElementById("gift-editor-form");
+  const title = document.getElementById("gift-editor-title");
+  const options = document.getElementById("gift-editor-options");
+  const count = document.getElementById("gift-editor-count");
+  const extra = document.getElementById("gift-editor-existing");
+  const notes = document.getElementById("gift-editor-notes");
+  const sizeFields = document.getElementById("gift-editor-sizes");
+  const labels = GIFT_OPTIONS.map(([, label]) => label);
+  const oldWishlist = member.wishlist.filter((item) => item !== EMPTY_WISHLIST);
+  const selected = new Set(oldWishlist.filter((item) => labels.includes(item)).slice(0, GIFT_LIMIT));
+  const oldSizes = (member.sizes || "").split("·").map((part) => part.trim())
+    .filter((part) => part && part !== EMPTY_SIZES);
+
+  title.textContent = `La fiche de ${member.name}`;
+  notes.value = oldWishlist.filter((item) => !labels.includes(item)).join("\n");
+  extra.hidden = !notes.value;
+  extra.open = false;
+  options.replaceChildren();
+  sizeFields.replaceChildren();
+
+  function updateSelection() {
+    count.textContent = `${selected.size} / ${GIFT_LIMIT}`;
+    for (const button of options.children) {
+      const active = selected.has(button.dataset.label);
+      button.setAttribute("aria-pressed", String(active));
+      button.setAttribute("aria-disabled", String(!active && selected.size === GIFT_LIMIT));
+    }
+  }
+
+  for (const [slug, label] of GIFT_OPTIONS) {
+    const button = document.createElement("button");
+    const caption = document.createElement("span");
+    button.type = "button";
+    button.className = "gift-option";
+    button.dataset.label = label;
+    caption.textContent = label;
+    button.append(giftImage(slug), caption);
+    button.addEventListener("click", () => {
+      if (selected.has(label)) selected.delete(label);
+      else if (selected.size < GIFT_LIMIT) selected.add(label);
+      updateSelection();
+    });
+    options.appendChild(button);
+  }
+  updateSelection();
+
+  const sizeSelects = CLOTHING_SIZES.map(({ label, aliases, values }, index) => {
+    const field = document.createElement("div");
+    const caption = document.createElement("label");
+    const select = document.createElement("select");
+    select.id = `gift-editor-size-${index}`;
+    caption.htmlFor = select.id;
+    caption.textContent = label;
+    select.add(new Option("Non renseignée", ""));
+    const existingIndex = oldSizes.findIndex((part) =>
+      aliases.some((alias) => part.startsWith(`${alias} :`))
+    );
+    const existing = existingIndex < 0 ? "" : oldSizes.splice(existingIndex, 1)[0].split(":")[1].trim();
+    const available = existing && !values.includes(existing) ? [existing, ...values] : values;
+    for (const value of available) select.add(new Option(value, value));
+    select.value = existing;
+    field.append(caption, select);
+    sizeFields.appendChild(field);
+    return { label, select };
+  });
+
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const wishlist = [...selected, ...parseWishlist(notes.value).filter((item) => !labels.includes(item))];
+    const sizes = sizeSelects
+      .filter(({ select }) => select.value)
+      .map(({ label, select }) => `${label} : ${select.value}`)
+      .concat(oldSizes);
+    const url = buildFormUrl(member, {
+      wishlist: wishlist.length ? wishlist : [EMPTY_WISHLIST],
+      sizes: sizes.length ? sizes.join(" · ") : EMPTY_SIZES
+    });
+    window.open(url, "_blank", "noopener,noreferrer");
+    dialog.close();
+  };
+
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  title.focus();
+  document.body.classList.add("modal-open");
 }
 
 /* ==========================================================================
@@ -1313,12 +1446,17 @@ function fillModal(member) {
     : [];
   items.forEach((item) => {
     const li = document.createElement("li");
+    const gift = GIFT_OPTIONS.find(([, label]) => label === item);
+    if (gift) {
+      li.classList.add("gift-wish-item");
+      li.appendChild(giftImage(gift[0]));
+    }
     appendLinkifiedText(li, item);
     wishlistEl.appendChild(li);
   });
   toggleModalSection("modal-wishlist-section", items.length > 0);
 
-  const sizesText = (member.sizes || "").trim();
+  const sizesText = member.sizes === EMPTY_SIZES ? "" : (member.sizes || "").trim();
   sizesEl.textContent = sizesText;
   toggleModalSection("modal-sizes-section", Boolean(sizesText));
 

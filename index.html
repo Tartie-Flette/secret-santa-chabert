@@ -116,7 +116,7 @@
           🔐 Découvrir mon tirage
         </button>
         <a id="form-btn" class="btn-gold" href="#" target="_blank" rel="noopener noreferrer">
-          ✏️ Modifier ma liste d'envies / mon profil
+          🎁 Choisir mes envies et mes tailles
         </a>
       </div>
       <p id="data-status" class="data-status" aria-live="polite">Chargement des profils…</p>
@@ -207,10 +207,36 @@
     <div class="modal-panel picker-panel" role="document">
       <button type="button" id="picker-close" class="modal-close" aria-label="Fermer">×</button>
       <h2 id="picker-title" class="modal-name">Qui es-tu ? ✏️</h2>
-      <p class="picker-hint">Ta fiche s'ouvre dans Google Forms, déjà pré-remplie avec tes infos actuelles. Modifie ce que tu veux puis envoie !</p>
+      <p class="picker-hint">Choisis ton prénom pour ouvrir ta fiche.</p>
       <div id="picker-list" class="picker-list"></div>
     </div>
   </div>
+
+  <dialog id="gift-editor" class="modal-panel" aria-labelledby="gift-editor-title">
+    <button type="button" class="modal-close" id="gift-editor-close" aria-label="Fermer">×</button>
+    <h2 class="modal-name" id="gift-editor-title" tabindex="-1"></h2>
+    <form id="gift-editor-form">
+      <div class="gift-editor-heading">
+        <h3>Mes envies</h3>
+        <span id="gift-editor-count" role="status">0 / 3</span>
+      </div>
+      <p class="picker-hint" id="gift-editor-help">Clique sur les images pour choisir jusqu’à 3 envies.</p>
+      <div class="gift-editor-options" id="gift-editor-options" role="group" aria-labelledby="gift-editor-help"></div>
+      <details class="gift-editor-details" id="gift-editor-existing" hidden>
+        <summary>Mes envies déjà écrites</summary>
+        <label for="gift-editor-notes">Tu peux garder ou modifier ces idées.</label>
+        <textarea id="gift-editor-notes" rows="3"></textarea>
+      </details>
+
+      <h3>Mes tailles</h3>
+      <div class="gift-editor-sizes" id="gift-editor-sizes"></div>
+
+      <div class="gift-editor-footer">
+        <button type="submit" class="btn-gold">Continuer vers la validation</button>
+        <p class="picker-hint">Clique ensuite sur « Envoyer » dans Google Forms pour enregistrer ta fiche.</p>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Modale « Mon tirage secret » (code PIN + case Cadeau acheté) -->
   <div id="draw-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="draw-title">
