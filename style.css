@@ -1375,9 +1375,14 @@ main {
 }
 
 #gift-editor {
-  width: min(660px, calc(100% - 1rem));
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(660px, calc(100% - 1.5rem));
   max-width: none;
-  max-height: 92dvh;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   color: var(--cream);
 }
 
