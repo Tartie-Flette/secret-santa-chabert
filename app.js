@@ -46,34 +46,34 @@ const CAROUSEL_INTERVAL_MS = 1300;
 // Chaque personne ne peut déchiffrer que son propre destinataire avec son code secret.
 const SECRET_DRAW = {
   "gabriel": {
-    "s": "1f7A1x6hCRNJZVJGnjiBEA==",
-    "c": "6tJZ+HWr0m1tMUdwMf7Jr8MuyHVRScxw7Vm7",
-    "t": "uqi1LZ1psydnnh+Jezjvbw=="
+    "s": "nbXIrnmQ3WQrGSAYe0V1EQ==",
+    "c": "m0TyL5oVOQRe+5C2/WsI8RO7SeQ8VtiYTlDiLg==",
+    "t": "ZnRW7D89hrkpJH5jXZEIIw=="
   },
   "gilles": {
-    "s": "iPgHteM26N8HyMk7tzdurw==",
-    "c": "4jzi9lXv3t66A8Iq0AoVOJR/YsTYtNQXMtM/YA==",
-    "t": "eDyaG4KrDgwi3q4kzRosZA=="
+    "s": "vtZrXRjVFTpntqRVrIQhLQ==",
+    "c": "AVPllk//S3uEkCdOnVpW8NXGVs/4PRbUCYhWzw==",
+    "t": "wkc0EncPor60gJ9F+IhCcA=="
   },
   "sandy": {
-    "s": "iqAI6FGJ7nTavXbSlJ7+Ug==",
-    "c": "NhnafCex9PLx1toPlZZ6UCaHVzZA9vK46oDSsQ==",
-    "t": "bmd3uds39VZS2WQwhSxgkQ=="
+    "s": "l7iMSpaddl0VSvdsSxebug==",
+    "c": "gJy7jxQ6ZLYvp38+xzxUPPuY/kbkDVgP2e1uaw==",
+    "t": "XpARcKWJ90bSGJpDoxRKEw=="
   },
   "valerie": {
-    "s": "vCbvlTTzI36dAiY5Nl4/Uw==",
-    "c": "gbfkwWNbwgYexVnCixjGunRvqDECudW7GfA=",
-    "t": "Bsc3gy74breyvJjOPuRLrQ=="
+    "s": "wh60JVtlg/ZAgFtYsut1cw==",
+    "c": "LlZl+g03sTteqkK+49ew/NXQnM1eL0JnFDulOw==",
+    "t": "v1JZWzunuN18qKdWjutghA=="
   },
   "gilbert": {
-    "s": "p0KfzpCnhKE51x6I/3YFUA==",
-    "c": "stSpfyp3VIW8Cq2x4XfjmjRHKK60+SVJ6kTJrA==",
-    "t": "TwAjENXnVKh9I/6HrG2KlA=="
+    "s": "Y2a4DumU8DQmyH4o/E93Vw==",
+    "c": "mA0pWEXZiNE+1cE/L+yxXdhpr6kcysTvVxM=",
+    "t": "WdMWxPt1ZNf3reSj/kJ/ig=="
   },
   "laurent": {
-    "s": "Xmv2wamO6ztJps8/sKEMeQ==",
-    "c": "3eM7irgpz61vkCAa/PgHHzmEFdqwKPKGpT6rBg==",
-    "t": "HCXAizbPU+4KzT5j+U76zA=="
+    "s": "CrF2+gadVOvdT/pwKvkbfg==",
+    "c": "wrf+E2hZNeeNNonXwneqc5eHTMHflR9ZnNXV",
+    "t": "voY2avq7/p7BKTmx2A2p+A=="
   }
 };
 
