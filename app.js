@@ -81,7 +81,7 @@ const SECRET_DRAW = {
 const GIFT_TRACKER_URL = "https://script.google.com/macros/s/AKfycbwNg6lF4S9fqn5_8uJf8OquFfkGv85s_MZ6sknGrjoeNDUjxuPgrYcTl3QZK_hMepCh/exec";
 
 // Budget conseillé affiché en haut de la page (laissez "" pour masquer)
-const GIFT_BUDGET = "25 €";
+const GIFT_BUDGET = "entre 20 et 30 €";
 
 // 6. Liste des participants et données d'exemple par défaut (fallback)
 const MEMBERS = [
