@@ -172,7 +172,7 @@ const MEMBERS = [
   },
   {
     id: "laurent",
-    name: "Laurent Castelbou",
+    name: "Laurent",
     role: "Beau-frère",
     badge: "beau-frere",
     photo: "images/icone/laurent.jpg",

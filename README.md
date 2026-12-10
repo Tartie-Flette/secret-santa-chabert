@@ -45,7 +45,7 @@ Un script tout prêt est fourni dans [`google-apps-script/creer-formulaire.gs`](
 Si vous préférez créer le formulaire et le tableau à la main sans script :
 
 1. Créez un Google Form avec exactement ces questions :
-   - **`Prénom`** *(Obligatoire)* — **Liste déroulante** avec exactement : `Gabriel C`, `Gilles`, `Sandy`, `Valérie`, `Gilbert`, `Laurent Castelbou`
+   - **`Prénom`** *(Obligatoire)* — **Liste déroulante** avec exactement : `Gabriel C`, `Gilles`, `Sandy`, `Valérie`, `Gilbert`, `Laurent`
    - **`Anecdote`** — **Paragraphe**
    - **`Liste d'envies`** *(Obligatoire)* — **Paragraphe** *(indiquez : « Une envie par ligne »)*
    - **`Tailles`** — **Réponse courte** *(ex. `Pull : M · Pointure : 43`)*
@@ -95,7 +95,7 @@ Les photos d'ambiance du carrousel plein écran se trouvent dans le dossier `ima
 ## 7. Tirage au sort secret par code PIN (`SECRET_DRAW`)
 
 1. Ouvrez [`outils/generateur-tirage.html`](outils/generateur-tirage.html) dans votre navigateur.
-2. Cochez les exclusions souhaitées (ex. Sandy ↔ Laurent Castelbou, Valérie ↔ Gilbert), puis cliquez sur **✨ Lancer le tirage chiffré**.
+2. Cochez les exclusions souhaitées (ex. Sandy ↔ Laurent, Valérie ↔ Gilbert), puis cliquez sur **✨ Lancer le tirage chiffré**.
 3. Copiez le bloc `const SECRET_DRAW = { ... };` généré et collez-le dans `app.js` à la place de `const SECRET_DRAW = {};`.
 4. Envoyez à chaque membre de la famille son **code PIN** via les boutons WhatsApp (sans jamais voir qui tire qui !).
 

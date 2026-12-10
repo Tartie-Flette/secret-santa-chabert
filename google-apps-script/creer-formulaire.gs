@@ -22,7 +22,7 @@ const FAMILLE = [
   "Sandy",
   "Valérie",
   "Gilbert",
-  "Laurent Castelbou"
+  "Laurent"
 ];
 
 const SUIVI_MEMBER_IDS = [
