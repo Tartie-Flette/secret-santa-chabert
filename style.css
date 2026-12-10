@@ -835,10 +835,7 @@ main {
   margin: 0.15rem 0 0;
   font-size: 0.9rem;
   color: var(--cream-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  white-space: pre-line;
   flex: 1;
 }
 
